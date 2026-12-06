@@ -1,0 +1,3 @@
+/home/smokashi/Abdullah/Codes/Silt./build/CMakeFiles/app.dir
+/home/smokashi/Abdullah/Codes/Silt./build/CMakeFiles/edit_cache.dir
+/home/smokashi/Abdullah/Codes/Silt./build/CMakeFiles/rebuild_cache.dir

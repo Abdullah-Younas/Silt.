@@ -45,12 +45,12 @@ The objective is to develop an efficient software renderer, widget system, layou
 ### Phase 1 — Window & Framebuffer
 Estimated duration: 1 week
 
-- [ ] Set up development environment.
-- [ ] Configure CMake.
-- [ ] Create a native X11 window.
-- [ ] Implement the event loop.
-- [ ] Handle window closing.
-- [ ] Handle window resizing.
+- [x] Set up development environment.
+- [x] Configure CMake.
+- [x] Create a native X11 window.
+- [x] Implement the event loop.
+- [x] Handle window closing.
+- [x] Handle window resizing.
 - [ ] Understand RGB, RGBA and pixel formats.
 - [ ] Allocate a framebuffer in RAM.
 - [ ] Draw a single pixel.
@@ -491,14 +491,6 @@ Publish original research only when meaningful, measurable improvements have bee
 - [ ] M13 — Silt v0.1 public release.
 
 ---
-
-## Current Objective
-
-Phase 1 — Window & Framebuffer.
-
-Create an 800 × 600 native X11 window, allocate a framebuffer in RAM and display the first CPU-rendered pixel.
-
-Do not begin implementing widgets, layouts or styling until the rendering foundation is functional.
 
 GitHub: https://github.com/Abdullah-Younas/Silt.
 
