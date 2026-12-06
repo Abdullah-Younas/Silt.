@@ -1,40 +1,73 @@
-#include <X11/X.h>
 #include <X11/Xlib.h>
-#include <iostream>
+#include <X11/Xutil.h>
+#include <cstdlib>
+#include <cstdint>
+#include <cstring>
 
-using namespace std;
+int main() {
+    const int width = 800;
+    const int height = 600;
 
-int main(){
-    
-    Display *display = XOpenDisplay(NULL);
+    Display* display = XOpenDisplay(NULL);
+    int screen = DefaultScreen(display);
 
     Window window = XCreateSimpleWindow(
-        display, 
-        XDefaultRootWindow(display), 
-        0, 0, 
-        800, 600, 
-        10, 
-        0x00000000, //why ain't the border color visible
-        0xFFFFFFFF
+        display,
+        RootWindow(display, screen),
+        0, 0,
+        width, height,
+        0,
+        0x00000000,
+        0x00000000
     );
 
     XStoreName(display, window, "Silt.");
-
-    XSelectInput(display, window, KeyPressMask|KeyReleaseMask);
-
+    XSelectInput(display, window, ExposureMask | KeyPressMask);
     XMapWindow(display, window);
 
+    GC gc = XCreateGC(display, window, 0, NULL);
+
+    uint32_t* framebuffer = (uint32_t*)malloc(width * height * sizeof(uint32_t));
+
+    XImage* image = XCreateImage(
+        display,
+        DefaultVisual(display, screen),
+        DefaultDepth(display, screen),
+        ZPixmap,
+        0,
+        (char*)framebuffer,
+        width,
+        height,
+        32,
+        0
+    );
+
     bool quit = false;
-    while (!quit){
-        while (XPending(display) > 0){
-            XEvent event = {0};
-            XNextEvent(display, &event);
-            if (event.type == KeyPress){
-                quit = true;
+    while (!quit) {
+        XEvent event;
+        XNextEvent(display, &event);
+
+        if (event.type == Expose && event.xexpose.count == 0) {
+            memset(framebuffer, 0, width * height * sizeof(uint32_t));
+
+            for (int y = 90; y < 190; y++) {
+                for (int x = 10; x < 110; x++) {
+                    framebuffer[y * width + x] = 0xFFD966;
+                }
             }
 
+            XPutImage(display, window, gc, image, 0, 0, 0, 0, width, height);
+            XFlush(display);
+        }
+
+        if (event.type == KeyPress) {
+            quit = true;
         }
     }
 
+    XDestroyImage(image);
+    XFreeGC(display, gc);
+    XDestroyWindow(display, window);
     XCloseDisplay(display);
+    return 0;
 }

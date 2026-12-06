@@ -51,27 +51,21 @@ Estimated duration: 1 week
 - [x] Implement the event loop.
 - [x] Handle window closing.
 - [x] Handle window resizing.
-- [ ] Understand RGB, RGBA and pixel formats.
-- [ ] Allocate a framebuffer in RAM.
-- [ ] Draw a single pixel.
-- [ ] Present the framebuffer using XPutImage.
-- [ ] Separate windowing from rendering logic.
+- [x] Understand RGB, RGBA and pixel formats.
+- [x] Allocate a framebuffer in RAM.
+- [x] Draw a single pixel.
+- [x] Present the framebuffer using XPutImage.
+- [x] Separate windowing from rendering logic.
 
 **Outcome:** A functioning native window displaying CPU-rendered pixels.
 
 **Resources**
 
 Xlib Tutorial  
-https://tronche.com/gui/x/xlib-tutorial/
-
-Xlib Reference  
-https://tronche.com/gui/x/xlib/
+https://www.niksula.hut.fi/~jkirma/books/xlib.pdf
 
 CMake Tutorial  
 https://cmake.org/cmake/help/latest/guide/tutorial/index.html
-
-X.Org Documentation  
-https://www.x.org/ProgrammingDocumentation/
 
 ### Phase 2 — Software Rasterizer
 Estimated duration: 2 weeks
