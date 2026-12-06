@@ -5,12 +5,13 @@
 #include <cstring>
 
 int main() {
+    //Initializing variable
     const int width = 800;
     const int height = 600;
-
     Display* display = XOpenDisplay(NULL);
     int screen = DefaultScreen(display);
 
+    //Creating Window
     Window window = XCreateSimpleWindow(
         display,
         RootWindow(display, screen),
@@ -21,14 +22,18 @@ int main() {
         0x00000000
     );
 
+    //X properties
     XStoreName(display, window, "Silt.");
     XSelectInput(display, window, ExposureMask | KeyPressMask);
     XMapWindow(display, window);
 
+    //Initializing the Pen that'll be used for drawing
     GC gc = XCreateGC(display, window, 0, NULL);
 
+    //Frame buffer
     uint32_t* framebuffer = (uint32_t*)malloc(width * height * sizeof(uint32_t));
 
+    //Data in local mem
     XImage* image = XCreateImage(
         display,
         DefaultVisual(display, screen),
@@ -42,6 +47,7 @@ int main() {
         0
     );
 
+    //Main Loop
     bool quit = false;
     while (!quit) {
         XEvent event;
@@ -59,12 +65,9 @@ int main() {
             XPutImage(display, window, gc, image, 0, 0, 0, 0, width, height);
             XFlush(display);
         }
-
-        if (event.type == KeyPress) {
-            quit = true;
-        }
     }
 
+    //Cleaning
     XDestroyImage(image);
     XFreeGC(display, gc);
     XDestroyWindow(display, window);
