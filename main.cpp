@@ -43,7 +43,7 @@ int main() {
 
       for (int y = 90; y < 190; y++) {
         for (int x = 10; x < 110; x++) {
-          framebuffer[y * width + x] = 0xFFD966;
+          framebuffer[y * width + x] = 0xFFFF7F7F;
         }
       }
 
