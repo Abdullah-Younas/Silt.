@@ -1,8 +1,0 @@
-[
-{
-  "directory": "/home/smokashi/Abdullah/Codes/Silt./build",
-  "command": "/usr/bin/g++ -g -std=gnu++20 -o CMakeFiles/app.dir/main.cpp.o -c /home/smokashi/Abdullah/Codes/Silt./main.cpp",
-  "file": "/home/smokashi/Abdullah/Codes/Silt./main.cpp",
-  "output": "/home/smokashi/Abdullah/Codes/Silt./build/CMakeFiles/app.dir/main.cpp.o"
-}
-]
