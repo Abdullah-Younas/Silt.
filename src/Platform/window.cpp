@@ -60,7 +60,9 @@ void run_window() {
 
       renderer->clear(0xFF000000);
       renderer->draw_line(10, 420,  100,  420, 0xFF00FF00);
+      renderer->draw_ellipse(200, 200, 80, 40, 0xFF00FF00);
       renderer->draw_square(70, 120, 100, 0xFF00FF00);
+      renderer->draw_cicle(350, 250, 50, 0xFF0000);
 
       XPutImage(display, window, gc, image, 0, 0, 0, 0, width, height);
       XFlush(display);

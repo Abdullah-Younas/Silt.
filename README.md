@@ -74,9 +74,9 @@ Estimated duration: 2 weeks
 - [x] Implement horizontal and vertical lines.
 - [x] Implement Bresenham's line algorithm.
 - [ ] Implement rectangles.
-- [ ] Implement filled rectangles.
+- [x] Implement filled rectangles.
 - [ ] Implement triangles.
-- [ ] Implement circles and ellipses.
+- [x] Implement circles and ellipses.
 - [ ] Implement rounded rectangles.
 - [ ] Implement clipping.
 - [ ] Handle framebuffer boundaries.

@@ -24,6 +24,7 @@ void Renderer::draw_pixel(int x, int y, uint32_t color) {
   target->pixels[y * target->width + x] = color;
 }
 
+//A Line
 void Renderer::draw_line(int x0, int y0, int x1, int y1, uint32_t color) {
   int dx = x1 - x0;
   dx = abs(dx);
@@ -65,6 +66,59 @@ void Renderer::draw_line(int x0, int y0, int x1, int y1, uint32_t color) {
         y0 += stepy;
     }
   }
+}
+
+//Curve IG
+void Renderer::draw_ellipse(int xm, int ym, int a, int b, uint32_t color){
+  int x = -a;
+  int y = 0;
+
+  long a2 = (long)a * a;
+  long b2 = (long)b * b;
+  long error = (1 + 2 * x) * b2 + x * x; // Fixes initial error so x actually increments
+  long error2;
+
+  do {
+    draw_pixel(xm-x, ym+y, color);
+    draw_pixel(xm+x, ym+y, color);
+    draw_pixel(xm+x, ym-y, color);
+    draw_pixel(xm-x, ym-y, color);
+
+    error2 = 2*error;
+
+    if(error2 >= (x*2+1)*(long)b*b){
+      error += (++x*2+1)*(long)b*b;
+    }
+    if(error2 <= (y*2+1)*(long)a*a){
+      error += (++y*2+1)*(long)a*a;
+    }
+  }while (x <= 0);
+
+  while (y++ < b) {
+    draw_pixel(xm, ym+y, color);
+    draw_pixel(xm, ym-y, color);
+  }
+}
+
+//Circleeee
+void Renderer::draw_cicle(int xm, int ym, int r, uint32_t color){
+  int x = -r;
+  int y = 0;
+  int error = 2-2*r;
+
+  do {
+    draw_pixel(xm-x, ym+y, color);
+    draw_pixel(xm+x, ym+y, color);
+    draw_pixel(xm+x, ym-y, color);
+    draw_pixel(xm-x, ym-y, color);
+    r = error;
+    if( r <= y ){
+      error += ++y*2+1;
+    }
+    if(r > x || error > y){
+      error += ++x*2+1;
+    }
+  }while (x < 0);
 }
 
 //Drawing a SQUARE 
