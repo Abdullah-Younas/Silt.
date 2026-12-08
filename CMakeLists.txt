@@ -8,6 +8,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(X11 REQUIRED)
 
-add_executable(app main.cpp window.cpp renderer.cpp)
+add_executable(app src/main.cpp src/Platform/window.cpp src/Graphics/renderer.cpp src/Graphics/framebuffer.cpp)
 target_include_directories(app PRIVATE ${X11_INCLUDE_DIR})
 target_link_libraries(app PRIVATE ${X11_LIBRARIES})

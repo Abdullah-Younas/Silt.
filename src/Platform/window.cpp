@@ -1,0 +1,98 @@
+#include "window.h"
+#include "../Graphics/framebuffer.h"
+#include "../Graphics/renderer.h"
+#include <X11/X.h>
+#include <X11/Xlib.h>
+#include <X11/Xutil.h>
+#include <cstdlib>
+#include <cstring>
+
+//Size of window
+const int width = 800;
+const int height = 600;
+
+//Initializing his features
+Display *display;
+int screen;
+Window window;
+GC gc;
+
+//Some other functions
+Framebuffer *framebuffer;
+Renderer *renderer;
+XImage *image;
+
+//Birth of window detail
+void initialize_window() {
+  // Initializing variable
+  display = XOpenDisplay(NULL);
+  screen = DefaultScreen(display);
+
+  // Creating Window
+  window = XCreateSimpleWindow(display, RootWindow(display, screen), 0, 0, width, height, 0, 0x00000000, 0x00000000);
+
+  // X properties
+  XStoreName(display, window, "Silt.");
+  XSelectInput(display, window, ExposureMask | KeyPressMask);
+  XMapWindow(display, window);
+
+  // Initializing the Pen that'll be used for drawing
+  gc = XCreateGC(display, window, 0, NULL);
+
+  // Frame buffer
+  framebuffer = new Framebuffer(width, height);
+  renderer = new Renderer(framebuffer);
+
+  // Data in local mem
+  image = XCreateImage(display, DefaultVisual(display, screen), DefaultDepth(display, screen), ZPixmap, 0, reinterpret_cast<char *>(framebuffer->pixels), width, height, 32, 0);
+}
+
+//The window is running :p
+void run_window() {
+  // Main Loop
+  bool quit = false;
+  while (!quit) {
+    XEvent event;
+    XNextEvent(display, &event);
+
+    //What is happening inside the window
+    if (event.type == Expose && event.xexpose.count == 0) {
+
+      renderer->clear(0xFF000000);
+      renderer->draw_pixel(100, 100, 0xFFFF0000);
+      renderer->draw_square(70, 120, 100, 0xFF00FF00);
+
+      XPutImage(display, window, gc, image, 0, 0, 0, 0, width, height);
+      XFlush(display);
+    }
+  }
+}
+
+//The death of window x_x
+void destroy_window() {
+
+  if (image) {
+    image->data = nullptr;
+    XDestroyImage(image);
+    image = nullptr;
+  }
+
+  delete renderer;
+  renderer = nullptr;
+
+  delete framebuffer;
+  framebuffer = nullptr;
+
+  if (display) {
+
+    if (gc) {
+      XFreeGC(display, gc);
+      gc = nullptr;
+    }
+
+    XDestroyWindow(display, window);
+    XCloseDisplay(display);
+
+    display = nullptr;
+  }
+}

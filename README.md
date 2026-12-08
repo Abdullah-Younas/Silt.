@@ -70,7 +70,7 @@ https://cmake.org/cmake/help/latest/guide/tutorial/index.html
 ### Phase 2 — Software Rasterizer
 Estimated duration: 2 weeks
 
-- [ ] Implement pixel drawing.
+- [x] Implement pixel drawing.
 - [ ] Implement horizontal and vertical lines.
 - [ ] Implement Bresenham's line algorithm.
 - [ ] Implement rectangles.
