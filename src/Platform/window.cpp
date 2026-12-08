@@ -59,7 +59,7 @@ void run_window() {
     if (event.type == Expose && event.xexpose.count == 0) {
 
       renderer->clear(0xFF000000);
-      renderer->draw_pixel(100, 100, 0xFFFF0000);
+      renderer->draw_line(10, 420,  100,  420, 0xFF00FF00);
       renderer->draw_square(70, 120, 100, 0xFF00FF00);
 
       XPutImage(display, window, gc, image, 0, 0, 0, 0, width, height);

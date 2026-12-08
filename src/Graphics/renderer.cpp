@@ -1,7 +1,10 @@
 #include "renderer.h"
 #include "framebuffer.h"
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+#include "math.h"
+using namespace std;
 
 Renderer::Renderer(Framebuffer *framebuffer) { target = framebuffer; }
 
@@ -19,6 +22,49 @@ void Renderer::draw_pixel(int x, int y, uint32_t color) {
   }
 
   target->pixels[y * target->width + x] = color;
+}
+
+void Renderer::draw_line(int x0, int y0, int x1, int y1, uint32_t color) {
+  int dx = x1 - x0;
+  dx = abs(dx);
+
+  int dy = y1 - y0;
+  dy = abs(dy);
+
+  int stepx;
+  int stepy;
+
+  if ( x0 < x1 ){
+    stepx = 1;
+  } else {
+    stepx = -1;
+  }
+
+  if ( y0 < y1 ){
+    stepy = 1;
+  } else {
+    stepy = -1;
+  }
+
+  int error = dx + dy;
+
+  while (true) {
+    draw_pixel(x0, y0, color);
+    if ( x0 == x1 && y0 == y1 ){
+      break;
+    }
+    
+    int e2 = 2 * error;
+
+    if (e2 >= dy) {
+        error += dy;
+        x0 += stepx;
+    }
+    if (e2 <= dx) {
+        error += dx;
+        y0 += stepy;
+    }
+  }
 }
 
 //Drawing a SQUARE 

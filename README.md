@@ -71,8 +71,8 @@ https://cmake.org/cmake/help/latest/guide/tutorial/index.html
 Estimated duration: 2 weeks
 
 - [x] Implement pixel drawing.
-- [ ] Implement horizontal and vertical lines.
-- [ ] Implement Bresenham's line algorithm.
+- [x] Implement horizontal and vertical lines.
+- [x] Implement Bresenham's line algorithm.
 - [ ] Implement rectangles.
 - [ ] Implement filled rectangles.
 - [ ] Implement triangles.
