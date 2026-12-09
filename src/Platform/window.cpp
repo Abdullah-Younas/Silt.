@@ -64,6 +64,8 @@ void run_window() {
       renderer->draw_ellipse(200, 200, 80, 40, 0xFF00FF00);
       renderer->draw_square(120, 120, 100, 0xFF00FF00);
       renderer->draw_squareo(300, 300, 200, 0xFF00FF00);
+      renderer->draw_rectanlge(500, 10, 150, 200, 0xFF00FF00);
+      renderer->draw_rectanlgeo(500, 200, 150, 280, 0xFF00FF00);
       renderer->draw_cicle(350, 250, 50, 0xFF0000);
 
       XPutImage(display, window, gc, image, 0, 0, 0, 0, width, height);

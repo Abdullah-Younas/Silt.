@@ -16,4 +16,6 @@ public:
   void draw_squareo(int x, int y, int size, uint32_t color);
   void draw_cicle(int xm, int ym, int r, uint32_t color);
   void draw_ellipse(int xm, int ym, int a, int b, uint32_t color);
+  void draw_rectanlge(int x, int y, int w, int l, uint32_t color);
+  void draw_rectanlgeo(int x, int y, int w, int l, uint32_t color);
 };

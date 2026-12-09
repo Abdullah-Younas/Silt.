@@ -121,7 +121,7 @@ void Renderer::draw_cicle(int xm, int ym, int r, uint32_t color){
   }while (x < 0);
 }
 
-//Drawing a SQUARE 
+//Drawing a SQUARE BOB
 void Renderer::draw_square(int x, int y, int size, uint32_t color) {
   for (int py = y; py < y + size; py++) {
     for (int px = x; px < x + size; px++) {
@@ -130,11 +130,33 @@ void Renderer::draw_square(int x, int y, int size, uint32_t color) {
   }
 }
 
+//Drawing a Empty Square Empty bob :p
 void Renderer::draw_squareo(int x, int y, int size, uint32_t color){
   int x0 = x;
   int y0 = y;
   int x1 = x+size;
   int y1 = y+size;
+  
+  draw_line(x0, y0, x1, y0, color);
+  draw_line(x1, y0, x1, y1, color);
+  draw_line(x1, y1, x0, y1, color);
+  draw_line(x0, y1, x0, y0, color);
+}
+
+//Is this a rectangleeeee
+void Renderer::draw_rectanlge(int x, int y, int w, int l, uint32_t color){
+  for(int py = y; py < y + w; py++){
+    for (int px = x; px < x + l; px++){
+      draw_pixel(px, py, color);
+    }
+  }
+}
+
+void Renderer::draw_rectanlgeo(int x, int y, int w, int l, uint32_t color){
+  int x0 = x; 
+  int y0 = y;
+  int x1 = x + l;
+  int y1 = y + w;
 
   draw_line(x0, y0, x1, y0, color);
   draw_line(x1, y0, x1, y1, color);
