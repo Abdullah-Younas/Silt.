@@ -30,7 +30,7 @@ void Renderer::draw_line(int x0, int y0, int x1, int y1, uint32_t color) {
   dx = abs(dx);
 
   int dy = y1 - y0;
-  dy = abs(dy);
+  dy = -abs(dy);
 
   int stepx;
   int stepy;
@@ -128,4 +128,16 @@ void Renderer::draw_square(int x, int y, int size, uint32_t color) {
       draw_pixel(px, py, color);
     }
   }
+}
+
+void Renderer::draw_squareo(int x, int y, int size, uint32_t color){
+  int x0 = x;
+  int y0 = y;
+  int x1 = x+size;
+  int y1 = y+size;
+
+  draw_line(x0, y0, x1, y0, color);
+  draw_line(x1, y0, x1, y1, color);
+  draw_line(x1, y1, x0, y1, color);
+  draw_line(x0, y1, x0, y0, color);
 }

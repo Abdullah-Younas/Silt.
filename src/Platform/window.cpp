@@ -59,9 +59,11 @@ void run_window() {
     if (event.type == Expose && event.xexpose.count == 0) {
 
       renderer->clear(0xFF000000);
-      renderer->draw_line(10, 420,  100,  420, 0xFF00FF00);
+      renderer->draw_line(500, 420,  100,  420, 0xFF00FF00);
+      renderer->draw_line(10, 10,  10,  420, 0xFF00FF00);
       renderer->draw_ellipse(200, 200, 80, 40, 0xFF00FF00);
-      renderer->draw_square(70, 120, 100, 0xFF00FF00);
+      renderer->draw_square(120, 120, 100, 0xFF00FF00);
+      renderer->draw_squareo(300, 300, 200, 0xFF00FF00);
       renderer->draw_cicle(350, 250, 50, 0xFF0000);
 
       XPutImage(display, window, gc, image, 0, 0, 0, 0, width, height);
