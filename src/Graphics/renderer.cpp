@@ -68,8 +68,8 @@ void Renderer::draw_line(int x0, int y0, int x1, int y1, uint32_t color) {
   }
 }
 
-//Curve IG
-void Renderer::draw_ellipse(int xm, int ym, int a, int b, uint32_t color){
+//Curvy circle but empty from inside
+void Renderer::draw_ellipseo(int xm, int ym, int a, int b, uint32_t color){
   int x = -a;
   int y = 0;
 
@@ -100,8 +100,39 @@ void Renderer::draw_ellipse(int xm, int ym, int a, int b, uint32_t color){
   }
 }
 
-//Circleeee
-void Renderer::draw_cicle(int xm, int ym, int r, uint32_t color){
+//Curvy Circle filled
+void Renderer::draw_ellipse(int xm, int ym, int a, int b, uint32_t color){
+  int x = -a;
+  int y = 0;
+
+  long a2 = (long)a * a;
+  long b2 = (long)b * b;
+  long error = (1 + 2 * x) * b2 + x * x; // Fixes initial error so x actually increments
+  long error2;
+
+  do {
+    draw_line(xm+x, ym+y, xm-x, ym+y, color);
+    draw_line(xm+x, ym-y, xm-x, ym-y, color);
+
+    error2 = 2*error;
+
+    if(error2 >= (x*2+1)*(long)b*b){
+      error += (++x*2+1)*(long)b*b;
+    }
+    if(error2 <= (y*2+1)*(long)a*a){
+      error += (++y*2+1)*(long)a*a;
+    }
+  }while (x <= 0);
+
+  while (y++ < b) {
+    draw_pixel(xm, ym+y, color);
+    draw_pixel(xm, ym-y, color);
+  }
+}
+
+
+//Circleeee empty :(
+void Renderer::draw_circleo(int xm, int ym, int r, uint32_t color){
   int x = -r;
   int y = 0;
   int error = 2-2*r;
@@ -118,6 +149,27 @@ void Renderer::draw_cicle(int xm, int ym, int r, uint32_t color){
     if(r > x || error > y){
       error += ++x*2+1;
     }
+  }while (x < 0);
+}
+
+//Circleeee
+void Renderer::draw_circle(int xm, int ym, int r, uint32_t color){
+  int x = -r;
+  int y = 0;
+  int error = 2-2*r;
+
+  do {
+    draw_line(xm+x, ym+y, xm-x, ym+y, color);
+    draw_line(xm+x, ym-y, xm-x, ym-y, color);
+    
+    int e2 = error;
+    if( e2 <= y ){
+      error += ++y*2+1;
+    }
+    if(e2 > x || error > y){
+      error += ++x*2+1;
+    }
+
   }while (x < 0);
 }
 
