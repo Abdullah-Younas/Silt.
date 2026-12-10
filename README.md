@@ -73,9 +73,9 @@ Estimated duration: 2 weeks
 - [x] Implement pixel drawing.
 - [x] Implement horizontal and vertical lines.
 - [x] Implement Bresenham's line algorithm.
-- [ ] Implement rectangles.
+- [x] Implement rectangles.
 - [x] Implement filled rectangles.
-- [ ] Implement triangles.
+- [x] Implement triangles.
 - [x] Implement circles and ellipses.
 - [ ] Implement rounded rectangles.
 - [ ] Implement clipping.

@@ -69,6 +69,8 @@ void run_window() {
       renderer->draw_rectanlgeo(500, 200, 150, 280, 0xFF00FF00);
       renderer->draw_circleo(350, 250, 50, 0xFF0000);
       renderer->draw_circle(350, 50, 50, 0xFF0000);
+      renderer->draw_triangleo(300, 310, 192, 570, 408, 670, 0xFF0000);
+      renderer->draw_triangle(200, 210, 92, 470, 308, 570, 0xFF0000);
 
       XPutImage(display, window, gc, image, 0, 0, 0, 0, width, height);
       XFlush(display);

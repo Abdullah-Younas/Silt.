@@ -4,11 +4,32 @@
 #include <cstdlib>
 #include <cstring>
 #include "math.h"
+#include <vector>
+#include <utility>
 using namespace std;
 
 Renderer::Renderer(Framebuffer *framebuffer) { target = framebuffer; }
 
-//Clearing the screen
+vector<int> Interpolate(int i0, int d0, int i1, int d1) {
+  if (i0 == i1) {
+      return { d0 };
+  }
+
+  vector<int> values;
+  values.reserve(i1 - i0 + 1);
+
+  float a = static_cast<float>(d1 - d0) / (i1 - i0);
+  float d = static_cast<float>(d0);
+
+  for (int i = i0; i <= i1; i++) {
+      values.push_back(static_cast<int>(round(d)));
+      d += a;
+  }
+
+  return values;
+}
+
+  //Clearing the screen
 void Renderer::clear(uint32_t color) {
   for (int i = 0; i < target->width * target->height; i++) {
     target->pixels[i] = color;
@@ -214,4 +235,55 @@ void Renderer::draw_rectanlgeo(int x, int y, int w, int l, uint32_t color){
   draw_line(x1, y0, x1, y1, color);
   draw_line(x1, y1, x0, y1, color);
   draw_line(x0, y1, x0, y0, color);
+}
+
+
+//Thanks https://gabrielgambetta.com/computer-graphics-from-scratch/07-filled-triangles.html
+void Renderer::draw_triangle(int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color){
+  if (y1 < y0){
+    swap(x1, x0);
+    swap(y1, y0);   
+  }
+  if (y2 < y0){
+    swap(x2, x0);
+    swap(y2, y0);
+  }
+  if (y2 < y1){
+    swap(x2, x1);
+    swap(y2, y1);
+  }
+
+  vector<int> x01 = Interpolate(y0, x0, y1, x1);
+  vector<int> x12 = Interpolate(y1, x1, y2, x2);
+  vector<int> x02 = Interpolate(y0, x0, y2, x2);
+
+  if (!x01.empty()) {
+    x01.pop_back();
+  }
+  vector<int> x012 = x01;
+  x012.insert(x012.end(), x12.begin(), x12.end());
+
+  int m = x012.size() / 2;
+  vector<int> x_left;
+  vector<int> x_right;
+
+  if (x02[m] < x012[m]) {
+    x_left = x02;
+    x_right = x012;
+  } else {
+    x_left = x012;
+    x_right = x02;
+  }
+
+  for (int y = y0; y <= y2; y++) {
+    for (int x = x_left[y - y0]; x <= x_right[y - y0]; x++) {
+        draw_pixel(x, y, color);
+    }
+  }
+}
+
+void Renderer::draw_triangleo(int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color){
+  draw_line(x0, y0, x1, y1, color);
+  draw_line(x1, y1, x2, y2, color);
+  draw_line(x2, y2, x0, y0, color);
 }
