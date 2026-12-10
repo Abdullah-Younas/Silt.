@@ -73,7 +73,7 @@ void run_window() {
       renderer->draw_triangle(300, 310, 192, 570, 408, 670, 0xFF0000, false);
       renderer->draw_triangle(200, 210, 92, 470, 308, 570, 0xFF0000, true );
       */
-      renderer->draw_rounded_box(100, 200, 100, 100, 0xFF00FF00, false, 200);
+      renderer->draw_rounded_box(100, 200, 100, 300, 0xFF00FF00, true, 8);
 
 
       XPutImage(display, window, gc, image, 0, 0, 0, 0, width, height);
