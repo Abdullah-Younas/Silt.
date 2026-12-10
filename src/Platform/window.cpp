@@ -61,16 +61,16 @@ void run_window() {
       renderer->clear(0xFF000000);
       renderer->draw_line(500, 420,  100,  420, 0xFF00FF00);
       renderer->draw_line(10, 10,  350,  420, 0xFF00FF00);
-      renderer->draw_ellipseo(200, 200, 80, 40, 0xFF00FF00);
-      renderer->draw_ellipse(400, 200, 80, 40, 0xFF00FF00);
-      renderer->draw_square(120, 120, 100, 0xFF00FF00);
-      renderer->draw_squareo(300, 300, 200, 0xFF00FF00);
-      renderer->draw_rectanlge(500, 10, 150, 200, 0xFF00FF00);
-      renderer->draw_rectanlgeo(500, 200, 150, 280, 0xFF00FF00);
-      renderer->draw_circleo(350, 250, 50, 0xFF0000);
-      renderer->draw_circle(350, 50, 50, 0xFF0000);
-      renderer->draw_triangleo(300, 310, 192, 570, 408, 670, 0xFF0000);
-      renderer->draw_triangle(200, 210, 92, 470, 308, 570, 0xFF0000);
+      renderer->draw_ellipse(200, 200, 80, 40, 0xFF00FF00, false);
+      renderer->draw_ellipse(400, 200, 80, 40, 0xFF00FF00, true);
+      renderer->draw_square(120, 120, 100, 0xFF00FF00, true);
+      renderer->draw_square(300, 300, 200, 0xFF00FF00, false);
+      renderer->draw_rectanlge(500, 10, 150, 200, 0xFF00FF00, true);
+      renderer->draw_rectanlge(500, 200, 150, 280, 0xFF00FF00, false);
+      renderer->draw_circle(350, 250, 50, 0xFF0000, false);
+      renderer->draw_circle(350, 50, 50, 0xFF0000, true);
+      renderer->draw_triangle(300, 310, 192, 570, 408, 670, 0xFF0000, false);
+      renderer->draw_triangle(200, 210, 92, 470, 308, 570, 0xFF0000, true );
 
       XPutImage(display, window, gc, image, 0, 0, 0, 0, width, height);
       XFlush(display);
