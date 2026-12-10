@@ -6,9 +6,124 @@
 #include "math.h"
 #include <vector>
 #include <utility>
+
+#define degree_one 0.017453292
+
 using namespace std;
 
 Renderer::Renderer(Framebuffer *framebuffer) { target = framebuffer; }
+
+//ARCC
+void Renderer::draw_arc(int x, int y, int r, uint32_t color, bool filled){
+  r = abs(r);
+  int xc = -r;
+  int yc = 0;
+  int error = 2-2*r;
+
+  do {
+    draw_pixel(x-xc, y-yc, color);
+    r = error;
+    if( r <= yc ){
+      error += ++yc*2+1;
+    }
+    if(r > xc || error > yc){
+      error += ++xc*2+1;
+    }
+  }while (xc < 0);
+}
+
+//Border Radius
+void Renderer::draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int r){
+  r = abs(r);
+  int TLX[2], TRX[2], TRY[2], BRY[2], BRX[2], BLX[2], BLY[2], TLY[2];
+
+  for(int i = 0; i<4; i++){
+    if(i == 0){//top-r
+      int xc = -r;
+      int yc = 0;
+      int error = 2-2*r;
+      int tempx = x + l;
+      TRX[0] = x + l - r;
+      TRX[1] = y;
+      TRY[0] = x + l;
+      TRY[1] = y + r;
+      do {
+        draw_pixel(TRX[0]-xc, TRY[1]-yc, color);
+        int e2 = error;
+        if( e2 <= yc ){
+          error += ++yc*2+1;
+        }
+        if(e2 > xc || error > yc){
+          error += ++xc*2+1;
+        }
+      }while (xc < 0);
+    } else if(i == 1){//bottom-r
+      int xc = -r;
+      int yc = 0;
+      int error = 2-2*r;
+      int tempx = x + l;
+      int tempy = y + w;
+      BRX[0] = x + l - r;
+      BRX[1] = y + w;
+      BRY[0] = x + l;
+      BRY[1] = y + w - r;
+      do {
+        draw_pixel(BRX[0]-xc, BRY[1]+yc, color);
+        int e2 = error;
+        if( e2 <= yc ){
+          error += ++yc*2+1;
+        }
+        if(e2 > xc || error > yc){
+          error += ++xc*2+1;
+        }
+      }while (xc < 0);
+    } else if(i == 2){//bottom-l
+      int xc = -r;
+      int yc = 0;
+      int error = 2-2*r;
+      int tempy = y + w;
+      BLX[0] = x + r;
+      BLX[1] = y + w;
+      BLY[0] = x;
+      BLY[1] = y + w -r;
+      do {
+        draw_pixel(BLX[0]+xc, BLY[1]+yc, color);
+        int e2 = error;
+        if( e2 <= yc ){
+          error += ++yc*2+1;
+        }
+        if(e2 > xc || error > yc){
+          error += ++xc*2+1;
+        }
+      }while (xc < 0);
+    } else if(i == 3){//top-l
+      int xc = -r;
+      int yc = 0;
+      int error = 2-2*r;
+      TLX[0] = x + r;
+      TLX[1] = y;
+      TLY[0] = x;
+      TLY[1] = y + r;
+      do {
+        draw_pixel(TLX[0]+xc, TLY[1]-yc, color);
+        int e2 = error;
+        if( e2 <= yc ){
+          error += ++yc*2+1;
+        }
+        if(e2 > xc || error > yc){
+          error += ++xc*2+1;
+        }
+      }while (xc < 0);
+    }
+
+  }
+  draw_line(TLX[0], TLX[1], TRX[0], TRX[1], color);
+  draw_line(TRY[0], TRY[1], BRY[0], BRY[1], color);
+  draw_line(BRX[0], BRX[1], BLX[0], BLX[1], color);
+  draw_line(BLY[0], BLY[1], TLY[0], TLY[1], color);
+
+
+}
 
 vector<int> Interpolate(int i0, int d0, int i1, int d1) {
   if (i0 == i1) {

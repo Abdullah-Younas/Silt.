@@ -59,6 +59,7 @@ void run_window() {
     if (event.type == Expose && event.xexpose.count == 0) {
 
       renderer->clear(0xFF000000);
+      /*
       renderer->draw_line(500, 420,  100,  420, 0xFF00FF00);
       renderer->draw_line(10, 10,  350,  420, 0xFF00FF00);
       renderer->draw_ellipse(200, 200, 80, 40, 0xFF00FF00, false);
@@ -71,6 +72,9 @@ void run_window() {
       renderer->draw_circle(350, 50, 50, 0xFF0000, true);
       renderer->draw_triangle(300, 310, 192, 570, 408, 670, 0xFF0000, false);
       renderer->draw_triangle(200, 210, 92, 470, 308, 570, 0xFF0000, true );
+      */
+      renderer->draw_rounded_box(100, 200, 100, 300, 0xFF00FF00, false, -20);
+
 
       XPutImage(display, window, gc, image, 0, 0, 0, 0, width, height);
       XFlush(display);
