@@ -260,6 +260,7 @@ void Renderer::draw_ellipse(int xm, int ym, int a, int b, uint32_t color, bool f
 
 //Circle
 void Renderer::draw_circle(int xm, int ym, int r, uint32_t color, bool filled){
+  r = abs(r);
   int x = -r;
   int y = 0;
   int error = 2-2*r;
