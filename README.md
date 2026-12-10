@@ -77,9 +77,9 @@ Estimated duration: 2 weeks
 - [x] Implement filled rectangles.
 - [x] Implement triangles.
 - [x] Implement circles and ellipses.
-- [ ] Implement rounded rectangles.
-- [ ] Implement clipping.
-- [ ] Handle framebuffer boundaries.
+- [x] Implement rounded rectangles.
+- [x] Implement clipping.
+- [x] Handle framebuffer boundaries.
 
 **Outcome:** A functional 2D software rendering engine.
 
