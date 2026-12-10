@@ -238,7 +238,7 @@ void Renderer::draw_rectanlgeo(int x, int y, int w, int l, uint32_t color){
 }
 
 
-//Thanks https://gabrielgambetta.com/computer-graphics-from-scratch/07-filled-triangles.html
+//Thanku https://gabrielgambetta.com/computer-graphics-from-scratch/07-filled-triangles.html
 void Renderer::draw_triangle(int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color){
   if (y1 < y0){
     swap(x1, x0);
