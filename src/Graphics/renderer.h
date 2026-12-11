@@ -3,6 +3,15 @@
 #include <X11/Xlib.h>
 #include <cstdint>
 
+
+//RGB
+constexpr uint32_t rgb(uint8_t red, uint8_t green, uint8_t blue, uint32_t alpha) noexcept {
+  return (static_cast<uint32_t>(alpha) << 24) |
+         (static_cast<uint32_t>(red) << 16) |
+         (static_cast<uint32_t>(green) << 8) |
+         static_cast<uint32_t>(blue);
+}
+
 //Renderer Object
 class Renderer {
 private:
@@ -10,6 +19,7 @@ private:
   
   public:
   Renderer(Framebuffer *framebuffer);
+  uint32_t PackRGB(int red, int green, int blue);
   void clear(uint32_t color);
   void draw_arc(int x, int y, int radius, uint32_t color, bool filled);
   void draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int radius);
