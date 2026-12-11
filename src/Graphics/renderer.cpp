@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "math.h"
+#include <cmath>
 #include <vector>
 #include <utility>
 
@@ -13,6 +14,24 @@ using namespace std;
 
 Renderer::Renderer(Framebuffer *framebuffer) { target = framebuffer; }
 
+
+
+//funcs maths
+int iPartOfNumber(float x)
+{
+    return (int)floor(x);
+}
+
+float fPartOfNumber(float x)
+{
+    return x - floor(x);
+}
+
+float rfPartOfNumber(float x)
+{
+    return 1.0f - fPartOfNumber(x);
+}
+
 //ARCC
 void Renderer::draw_arc(int x, int y, int r, uint32_t color, bool filled){
   r = abs(r);
@@ -21,7 +40,7 @@ void Renderer::draw_arc(int x, int y, int r, uint32_t color, bool filled){
   int error = 2-2*r;
 
   do {
-    draw_pixel(x-xc, y-yc, color);
+    draw_pixel(x-xc, y-yc, color, 1.0f);
     r = error;
     if( r <= yc ){
       error += ++yc*2+1;
@@ -33,127 +52,52 @@ void Renderer::draw_arc(int x, int y, int r, uint32_t color, bool filled){
 }
 
 //Border Radius
-void Renderer::draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int r){
-  r = abs(r);
-  int TLX[2], TRX[2], TRY[2], BRY[2], BRX[2], BLX[2], BLY[2], TLY[2];
+void Renderer::draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int r) {
+    if (w <= 0 || l <= 0) return;
 
-  if (filled) {
-    for (int py = y + r; py <= y + w - r; py++) {
-        draw_line(x, py, x + l, py, color);
-    }
+    r = abs(r);
 
-    int xc = -r;
-    int yc = 0;
-    int error = 2 - 2 * r;
+    float halfW = l / 2.0f;
+    float halfH = w / 2.0f;
 
-    do {
-        int left = x + r + xc;
-        int right = x + l - r - xc;
+    r = min(r, static_cast<int>(min(halfW, halfH)));
 
-        draw_line(left, y + r - yc, right, y + r - yc, color);
-        draw_line(left, y + w - r + yc, right, y + w - r + yc, color);
+    float cx = x + halfW;
+    float cy = y + halfH;
 
-        int e2 = error;
+    for (int py = y - 1; py <= y + w; py++) {
+        for (int px = x - 1; px <= x + l; px++) {
 
-        if (e2 <= yc) {
-            error += ++yc * 2 + 1;
+            float fx = px + 0.5f;
+            float fy = py + 0.5f;
+
+            float qx = fabs(fx - cx) - (halfW - r);
+            float qy = fabs(fy - cy) - (halfH - r);
+
+            float ox = max(qx, 0.0f);
+            float oy = max(qy, 0.0f);
+
+            float distance =
+                sqrt(ox * ox + oy * oy) +
+                min(max(qx, qy), 0.0f) - r;
+
+            float coverage;
+
+            if (filled) {
+              coverage = 0.5f - distance;
+            } else {
+              coverage = 1.0f - fabs(distance + 0.5f);
+            }
+
+            coverage = min(max(coverage, 0.0f), 1.0f);
+
+            if (coverage >= 1.0f) {
+                draw_pixel(px, py, color, 1.0f);
+            } else if (coverage > 0.0f) {
+                draw_pixelAA(px, py, color, coverage);
+            }
         }
-
-        if (e2 > xc || error > yc) {
-            error += ++xc * 2 + 1;
-        }
-
-    } while (xc < 0);
-  } else {
-
-    for(int i = 0; i<4; i++){
-      if(i == 0){//top-r
-        int xc = -r;
-        int yc = 0;
-        int error = 2-2*r;
-        int tempx = x + l;
-        TRX[0] = x + l - r;
-        TRX[1] = y;
-        TRY[0] = x + l;
-        TRY[1] = y + r;
-        do {
-          draw_pixel(TRX[0]-xc, TRY[1]-yc, color);
-          int e2 = error;
-          if( e2 <= yc ){
-            error += ++yc*2+1;
-          }
-          if(e2 > xc || error > yc){
-            error += ++xc*2+1;
-          }
-        }while (xc < 0);
-      } else if(i == 1){//bottom-r
-        int xc = -r;
-        int yc = 0;
-        int error = 2-2*r;
-        int tempx = x + l;
-        int tempy = y + w;
-        BRX[0] = x + l - r;
-        BRX[1] = y + w;
-        BRY[0] = x + l;
-        BRY[1] = y + w - r;
-        do {
-          draw_pixel(BRX[0]-xc, BRY[1]+yc, color);
-          int e2 = error;
-          if( e2 <= yc ){
-            error += ++yc*2+1;
-          }
-          if(e2 > xc || error > yc){
-            error += ++xc*2+1;
-          }
-        }while (xc < 0);
-      } else if(i == 2){//bottom-l
-        int xc = -r;
-        int yc = 0;
-        int error = 2-2*r;
-        int tempy = y + w;
-        BLX[0] = x + r;
-        BLX[1] = y + w;
-        BLY[0] = x;
-        BLY[1] = y + w -r;
-        do {
-          draw_pixel(BLX[0]+xc, BLY[1]+yc, color);
-          int e2 = error;
-          if( e2 <= yc ){
-            error += ++yc*2+1;
-          }
-          if(e2 > xc || error > yc){
-            error += ++xc*2+1;
-          }
-        }while (xc < 0);
-      } else if(i == 3){//top-l
-        int xc = -r;
-        int yc = 0;
-        int error = 2-2*r;
-        TLX[0] = x + r;
-        TLX[1] = y;
-        TLY[0] = x;
-        TLY[1] = y + r;
-        do {
-          draw_pixel(TLX[0]+xc, TLY[1]-yc, color);
-          int e2 = error;
-          if( e2 <= yc ){
-            error += ++yc*2+1;
-          }
-          if(e2 > xc || error > yc){
-            error += ++xc*2+1;
-          }
-        }while (xc < 0);
-      }
-  
     }
-    draw_line(TLX[0], TLX[1], TRX[0], TRX[1], color);
-    draw_line(TRY[0], TRY[1], BRY[0], BRY[1], color);
-    draw_line(BRX[0], BRX[1], BLX[0], BLX[1], color);
-    draw_line(BLY[0], BLY[1], TLY[0], TLY[1], color);
-
-  }  
-
-
 }
 
 vector<int> Interpolate(int i0, int d0, int i1, int d1) {
@@ -183,56 +127,132 @@ void Renderer::clear(uint32_t color) {
 }
 
 //Drawing a frickin pixel
-void Renderer::draw_pixel(int x, int y, uint32_t color) {
+void Renderer::draw_pixel(int x, int y, uint32_t color, float brightness){
+  if (x < 0 || y < 0 || x >= target->width || y >= target->height)
+    return;
+
+  if (brightness < 0.0f) brightness = 0.0f;
+  if (brightness > 1.0f) brightness = 1.0f;
+
+  uint8_t r = static_cast<uint8_t>(((color >> 24) & 0xFF) * brightness);
+  uint8_t g = static_cast<uint8_t>(((color >> 16) & 0xFF) * brightness);
+  uint8_t b = static_cast<uint8_t>(((color >> 8) & 0xFF) * brightness);
+  uint8_t a = color & 0xFF;
+
+  target->pixels[y * target->width + x] =
+    (r << 24) | (g << 16) | (b << 8) | a;
+}
+void Renderer::draw_pixelAA(int x, int y, uint32_t color, float brightness) {
   if (x < 0 || y < 0 || x >= target->width || y >= target->height) {
     return;
   }
 
-  target->pixels[y * target->width + x] = color;
+  if (brightness < 0.0f){
+    brightness = 0.0f;
+  } 
+  if (brightness > 1.0f){
+    brightness = 1.0f;
+  }
+
+  uint32_t old = target->pixels[y * target->width + x];
+
+  float inv = 1.0f - brightness;
+
+  uint8_t sr = (color >> 24) & 0xFF;
+  uint8_t sg = (color >> 16) & 0xFF;
+  uint8_t sb = (color >> 8) & 0xFF;
+
+  uint8_t dr = (old >> 24) & 0xFF;
+  uint8_t dg = (old >> 16) & 0xFF;
+  uint8_t db = (old >> 8) & 0xFF;
+
+  uint8_t r = static_cast<uint8_t>(round(sr * brightness + dr * inv));
+  uint8_t g = static_cast<uint8_t>(round(sg * brightness + dg * inv));
+  uint8_t b = static_cast<uint8_t>(round(sb * brightness + db * inv));
+
+  target->pixels[y * target->width + x] = (r << 24) | (g << 16) | (b << 8) | 0xFF;
 }
 
-//A Line
+//A Line (Anti aliased) Thanks https://www.geeksforgeeks.org/dsa/anti-aliased-line-xiaolin-wus-algorithm/
 void Renderer::draw_line(int x0, int y0, int x1, int y1, uint32_t color) {
+
+  int steep = abs(y1-y0) > abs(x1-x0);
+
+  if (steep){
+    swap(x0, y0);
+    swap(x1, y1);
+  }
+  if (x0 > x1){
+    swap(x0, x1);
+    swap(y0, y1);
+  }
+
+  float dx = x1 - x0;
+  float dy = y1 - y0;
+  float gradient = (dx == 0.0f) ? 1.0f : dy / dx;
+
+  int xpxl1 = x0;
+  int xpxl2 = x1;
+  float intersectY = y0;
+
+  if (steep){
+    int x;
+    for (x = xpxl1; x <= xpxl2; x++){
+      draw_pixelAA(iPartOfNumber(intersectY), x, color, rfPartOfNumber(intersectY));
+      draw_pixelAA(iPartOfNumber(intersectY) + 1, x, color, fPartOfNumber(intersectY));
+      intersectY += gradient;
+    }
+  }else{
+    int x;
+    for (x = xpxl1; x <= xpxl2; x++){
+      draw_pixelAA(x, iPartOfNumber(intersectY), color, rfPartOfNumber(intersectY));
+      draw_pixelAA(x, iPartOfNumber(intersectY) + 1, color, fPartOfNumber(intersectY));
+      intersectY += gradient;
+    }
+  }
+
+  /* non anti aliased
   int dx = x1 - x0;
   dx = abs(dx);
-
+  
   int dy = y1 - y0;
   dy = -abs(dy);
-
+  
   int stepx;
   int stepy;
-
+  
   if ( x0 < x1 ){
     stepx = 1;
   } else {
     stepx = -1;
+}
+
+if ( y0 < y1 ){
+  stepy = 1;
+} else {
+  stepy = -1;
+}
+
+int error = dx + dy;
+
+while (true) {
+  draw_pixel(x0, y0, color, 1.0f);
+  if ( x0 == x1 && y0 == y1 ){
+    break;
   }
-
-  if ( y0 < y1 ){
-    stepy = 1;
-  } else {
-    stepy = -1;
+  
+  int e2 = 2 * error;
+  
+  if (e2 >= dy) {
+    error += dy;
+    x0 += stepx;
   }
-
-  int error = dx + dy;
-
-  while (true) {
-    draw_pixel(x0, y0, color);
-    if ( x0 == x1 && y0 == y1 ){
-      break;
-    }
-    
-    int e2 = 2 * error;
-
-    if (e2 >= dy) {
-        error += dy;
-        x0 += stepx;
-    }
-    if (e2 <= dx) {
-        error += dx;
-        y0 += stepy;
-    }
+  if (e2 <= dx) {
+    error += dx;
+    y0 += stepy;
   }
+}
+  */
 }
 
 //Curvy Circle
@@ -261,15 +281,15 @@ void Renderer::draw_ellipse(int xm, int ym, int a, int b, uint32_t color, bool f
     }while (x <= 0);
   
     while (y++ < b) {
-      draw_pixel(xm, ym+y, color);
-      draw_pixel(xm, ym-y, color);
+      draw_pixel(xm, ym+y, color, 1.0f);
+      draw_pixel(xm, ym-y, color, 1.0f);
     }
   } else {
     do {
-      draw_pixel(xm-x, ym+y, color);
-      draw_pixel(xm+x, ym+y, color);
-      draw_pixel(xm+x, ym-y, color);
-      draw_pixel(xm-x, ym-y, color);
+      draw_pixel(xm-x, ym+y, color, 1.0f);
+      draw_pixel(xm+x, ym+y, color, 1.0f);
+      draw_pixel(xm+x, ym-y, color, 1.0f);
+      draw_pixel(xm-x, ym-y, color, 1.0f);
 
       error2 = 2*error;
 
@@ -282,8 +302,8 @@ void Renderer::draw_ellipse(int xm, int ym, int a, int b, uint32_t color, bool f
       }while (x <= 0);
 
       while (y++ < b) {
-      draw_pixel(xm, ym+y, color);
-      draw_pixel(xm, ym-y, color);
+      draw_pixel(xm, ym+y, color, 1.0f);
+      draw_pixel(xm, ym-y, color, 1.0f);
       }
   }
 }
@@ -311,10 +331,10 @@ void Renderer::draw_circle(int xm, int ym, int r, uint32_t color, bool filled){
     }while (x < 0);
   } else {
     do {
-      draw_pixel(xm-x, ym+y, color);
-      draw_pixel(xm+x, ym+y, color);
-      draw_pixel(xm+x, ym-y, color);
-      draw_pixel(xm-x, ym-y, color);
+      draw_pixel(xm-x, ym+y, color, 1.0f);
+      draw_pixel(xm+x, ym+y, color, 1.0f);
+      draw_pixel(xm+x, ym-y, color, 1.0f);
+      draw_pixel(xm-x, ym-y, color, 1.0f);
       r = error;
       if( r <= y ){
         error += ++y*2+1;
@@ -331,14 +351,14 @@ void Renderer::draw_square(int x, int y, int size, uint32_t color, bool filled) 
   if (filled == true){
     for (int py = y; py < y + size; py++) {
       for (int px = x; px < x + size; px++) {
-        draw_pixel(px, py, color);
+        draw_pixel(px, py, color, 1.0f);
       }
     }
   } else {
     int x0 = x;
     int y0 = y;
-    int x1 = x+size;
-    int y1 = y+size;
+    int x1 = x+size-1;
+    int y1 = y+size-1;
 
     draw_line(x0, y0, x1, y0, color);
     draw_line(x1, y0, x1, y1, color);
@@ -352,14 +372,14 @@ void Renderer::draw_rectanlge(int x, int y, int w, int l, uint32_t color, bool f
   if (filled == true){
     for(int py = y; py < y + w; py++){
       for (int px = x; px < x + l; px++){
-        draw_pixel(px, py, color);
+        draw_pixel(px, py, color, 1.0f);
       }
     }
   } else {
     int x0 = x; 
     int y0 = y;
-    int x1 = x + l;
-    int y1 = y + w;
+    int x1 = x + l - 1;
+    int y1 = y + w - 1;
 
     draw_line(x0, y0, x1, y0, color);
     draw_line(x1, y0, x1, y1, color);
@@ -408,7 +428,7 @@ void Renderer::draw_triangle(int x0, int y0, int x1, int y1, int x2, int y2, uin
   
     for (int y = y0; y <= y2; y++) {
       for (int x = x_left[y - y0]; x <= x_right[y - y0]; x++) {
-          draw_pixel(x, y, color);
+          draw_pixel(x, y, color, 1.0f);
       }
     }
   } else {
