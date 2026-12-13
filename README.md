@@ -102,8 +102,8 @@ Estimated duration: 1 week
 
 - [ ] Implement alpha blending.
 - [ ] Implement transparency.
-- [ ] Implement anti-aliasing.
-- [ ] Implement configurable border radius.
+- [x] Implement anti-aliasing.
+- [x] Implement configurable border radius.
 - [x] Implement border thickness.
 - [ ] Implement linear gradients.
 - [ ] Implement radial gradients.
