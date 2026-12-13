@@ -106,6 +106,108 @@ void Renderer::draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool
         }
     }
 }
+void Renderer::draw_rounded_box_internal(int x, int y, int w, int l, uint32_t color, Bool filled, int Rtl, int Rtr, int Rbl, int Rbr, int th, uint32_t border_color) {
+	if (w <= 0 || l <= 0) return;
+
+	Rtl = max(0, Rtl);
+	Rtr = max(0, Rtr);
+	Rbl = max(0, Rbl);
+	Rbr = max(0, Rbr);
+
+	th = max(0, th);
+	th = min(th, min(w, l) / 2);
+
+	float maxRadius = min(w, l) / 2.0f;
+
+	Rtl = min(Rtl, (int)maxRadius);
+	Rtr = min(Rtr, (int)maxRadius);
+	Rbl = min(Rbl, (int)maxRadius);
+	Rbr = min(Rbr, (int)maxRadius);
+
+	auto rounded_sdf = [&](float px, float py, float left, float top, float right, float bottom, int rtl, int rtr, int rbl, int rbr) -> float {
+		float cx = (left + right) * 0.5f;
+		float cy = (top + bottom) * 0.5f;
+
+		float rx, ry, radius;
+
+		if (px < cx) {
+			if (py < cy) {
+				radius = rtl;
+			} else {
+				radius = rbl;
+			}
+		} else {
+			if (py < cy) {
+				radius = rtr;
+			} else {
+				radius = rbr;
+			}
+		}
+
+		rx = (right - left) * 0.5f - radius;
+		ry = (bottom - top) * 0.5f - radius;
+
+		float qx = fabs(px - cx) - rx;
+		float qy = fabs(py - cy) - ry;
+
+		float ox = max(qx, 0.0f);
+		float oy = max(qy, 0.0f);
+
+		return sqrt(ox * ox + oy * oy) + min(max(qx, qy), 0.0f) - radius;
+	};
+
+	for (int py = y - 1; py <= y + w; py++) {
+		for (int px = x - 1; px <= x + l; px++) {
+
+			float fx = px + 0.5f;
+			float fy = py + 0.5f;
+
+			float distance = rounded_sdf(fx, fy, x, y, x + l, y + w, Rtl, Rtr, Rbl, Rbr);
+
+			float fillCoverage = 0.0f;
+			float borderCoverage = 0.0f;
+
+			float outerCoverage = min(max(0.5f - distance, 0.0f), 1.0f);
+
+			if (th > 0) {
+				float innerDistance = rounded_sdf(fx, fy, x + th, y + th, x + l - th, y + w - th, max(0, Rtl - th), max(0, Rtr - th), max(0, Rbl - th), max(0, Rbr - th));
+				float innerCoverage = min(max(0.5f - innerDistance, 0.0f), 1.0f);
+
+				borderCoverage = outerCoverage * (1.0f - innerCoverage);
+
+				if (filled) {
+					fillCoverage = innerCoverage;
+				}
+			} else if (filled) {
+				fillCoverage = outerCoverage;
+			} else {
+				borderCoverage = 1.0f - fabs(distance + 0.5f);
+			}
+
+			fillCoverage = min(max(fillCoverage, 0.0f), 1.0f);
+			borderCoverage = min(max(borderCoverage, 0.0f), 1.0f);
+
+			if (borderCoverage > 0.0f) {
+				draw_pixelAA(px, py, border_color, borderCoverage);
+			}
+
+			if (fillCoverage > 0.0f) {
+				draw_pixelAA(px, py, color, fillCoverage);
+			}
+		}
+	}
+}
+void Renderer::draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int radius, int th, uint32_t border_color) {
+	draw_rounded_box_internal(x, y, w, l, color, filled, radius, radius, radius, radius, th, border_color);
+}
+
+void Renderer::draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int radius, int th, int Rtl, int Rtr, int Rbl, int Rbr, uint32_t border_color) {
+	draw_rounded_box_internal(x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr, th, border_color);
+}
+
+void Renderer::draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int radius, int Rtl, int Rtr, int Rbl, int Rbr) {
+	draw_rounded_box_internal(x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr, 0, 0);
+}
 
 vector<int> Interpolate(int i0, int d0, int i1, int d1) {
   if (i0 == i1) {

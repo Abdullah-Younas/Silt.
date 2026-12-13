@@ -133,7 +133,7 @@ void run_window() {
     if (event.type == Expose && event.xexpose.count == 0) {
 
       renderer->clear(BgColor);
-      renderer->draw_line(500, 420,  100,  420, rgb(124,25,52,124), 1);
+      /*renderer->draw_line(500, 420,  100,  420, rgb(124,25,52,124), 1);
       renderer->draw_line(10, 10,  350,  420, rgb(0, 255, 0, 255), 6);
       renderer->draw_ellipse(200, 200, 80, 40, rgb(0, 255, 0, 255) , false);
       renderer->draw_ellipse(400, 200, 80, 40, rgb(0, 255, 0, 255) , true);
@@ -145,7 +145,10 @@ void run_window() {
       renderer->draw_circle(350, 100, 50, rgb(255, 0, 0, 255), true, 5, rgb(0,0,0,255), false);
       renderer->draw_triangle(300, 310, 192, 570, 408, 670, rgb(0, 0, 255, 255), false);
       renderer->draw_triangle(200, 210, 92, 470, 308, 570, rgb(0, 0, 255, 255), true);
-      renderer->draw_rounded_box(100, 200, 100, 200, rgb(0, 0, 255, 255), false, 10);
+      renderer->draw_rounded_box(100, 200, 100, 200, rgb(0, 0, 255, 255), false, 10);*/
+      //renderer->draw_rounded_box(100, 200, 100, 200, rgb(0, 0, 255, 255), true, 10, 5, rgb(0,0,0,255));
+      //renderer->draw_rounded_box(300, 300, 100, 200, rgb(0, 0, 255, 255), false, 0,15,25,0,5);
+      renderer->draw_rounded_box(100, 200, 100, 200, rgb(0, 0, 255, 255), false, 10,5,25,5,0,10,rgb(0,0,0,255));
 
 
       present_framebuffer();

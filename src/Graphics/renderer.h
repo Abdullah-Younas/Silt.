@@ -24,6 +24,8 @@ private:
   void draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int radius, int th, int Rtl, int Rtr, int Rbl, int Rbr, uint32_t border_color); // Rounded box yes border and individual radius control
   void draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int radius, int Rtl, int Rtr, int Rbl, int Rbr); // Rounded box no border and individual radius control
   
+  void draw_rounded_box_internal( int x, int y, int w, int l, uint32_t color, Bool filled, int Rtl, int Rtr, int Rbl, int Rbr, int th, uint32_t border_color);
+
   void draw_pixel(int x, int y, uint32_t color, float brightness); // Simple pixel
   void draw_pixelAA(int x, int y, uint32_t color, float brightness); // Anti aliased pixel
   
