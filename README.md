@@ -104,7 +104,7 @@ Estimated duration: 1 week
 - [ ] Implement transparency.
 - [ ] Implement anti-aliasing.
 - [ ] Implement configurable border radius.
-- [ ] Implement border thickness.
+- [x] Implement border thickness.
 - [ ] Implement linear gradients.
 - [ ] Implement radial gradients.
 - [ ] Implement box shadows.
