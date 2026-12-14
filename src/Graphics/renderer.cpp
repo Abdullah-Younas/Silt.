@@ -738,3 +738,97 @@ void Renderer::draw_triangle(int x0, int y0, int x1, int y1, int x2, int y2, uin
     draw_line(x2, y2, x0, y0, color, 1);
   }
 }
+
+void Renderer::draw_triangle(int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color, bool filled, int th, uint32_t border_color){
+  if (filled == true){
+    if (th <= 1){
+      th = 1;
+    }
+
+    float cx = (x0 + x1 + x2) / 3.0f;
+    float cy = (y0 + y1 + y2) / 3.0f;
+
+    int thscale = th * 5;
+
+    for (int i = 1; i <= thscale; i++) {
+      float scale = 1.0f + (0.006f * i);
+
+      int Px0 = (int)roundf(cx + scale * (x0 - cx));
+      int Px1 = (int)roundf(cx + scale * (x1 - cx));
+      int Px2 = (int)roundf(cx + scale * (x2 - cx));
+
+      int Py0 = (int)roundf(cy + scale * (y0 - cy));
+      int Py1 = (int)roundf(cy + scale * (y1 - cy));
+      int Py2 = (int)roundf(cy + scale * (y2 - cy));
+
+      draw_line(Px0, Py0, Px1, Py1, border_color);
+      draw_line(Px1, Py1, Px2, Py2, border_color);
+      draw_line(Px2, Py2, Px0, Py0, border_color);
+    }
+
+    if (y1 < y0){
+      swap(x1, x0);
+      swap(y1, y0);   
+    }
+    if (y2 < y0){
+      swap(x2, x0);
+      swap(y2, y0);
+    }
+    if (y2 < y1){
+      swap(x2, x1);
+      swap(y2, y1);
+    }
+  
+    vector<int> x01 = Interpolate(y0, x0, y1, x1);
+    vector<int> x12 = Interpolate(y1, x1, y2, x2);
+    vector<int> x02 = Interpolate(y0, x0, y2, x2);
+  
+    if (!x01.empty()) {
+      x01.pop_back();
+    }
+    vector<int> x012 = x01;
+    x012.insert(x012.end(), x12.begin(), x12.end());
+  
+    int m = x012.size() / 2;
+    vector<int> x_left;
+    vector<int> x_right;
+  
+    if (x02[m] < x012[m]) {
+      x_left = x02;
+      x_right = x012;
+    } else {
+      x_left = x012;
+      x_right = x02;
+    }
+  
+    for (int y = y0; y <= y2; y++) {
+      for (int x = x_left[y - y0]; x <= x_right[y - y0]; x++) {
+          draw_pixel(x, y, color, 1.0f);
+      }
+    }
+  } else {
+
+    draw_line(x0, y0, x1, y1, color);
+    draw_line(x1, y1, x2, y2, color);
+    draw_line(x2, y2, x0, y0, color);
+
+    int thscale = th * 5;
+    for (int i = 1; i <= thscale; i++){
+      float cx = (x0 + x1 + x2)/3.0f;
+      float cy = (y0 + y1 + y2)/3.0f;
+      float scale = 1.0f + (0.006f * i);
+  
+      int Px0 = (int)roundf(cx + scale * (x0 - cx));
+      int Px1 = (int)roundf(cx + scale * (x1 - cx));
+      int Px2 = (int)roundf(cx + scale * (x2 - cx));
+  
+      int Py0 = (int)roundf(cy + scale * (y0 - cy));
+      int Py1 = (int)roundf(cy + scale * (y1 - cy));
+      int Py2 = (int)roundf(cy + scale * (y2 - cy));
+  
+      draw_line(Px0, Py0, Px1, Py1, color);
+      draw_line(Px1, Py1, Px2, Py2, color);
+      draw_line(Px2, Py2, Px0, Py0, color);
+    }
+  }
+}

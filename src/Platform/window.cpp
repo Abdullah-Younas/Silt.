@@ -150,7 +150,7 @@ void run_window() {
       //renderer->draw_rounded_box(300, 300, 100, 200, rgb(0, 0, 255, 255), false, 0,15,25,0,5);
       renderer->draw_rounded_box(100, 200, 100, 200, rgb(0, 0, 255, 255), false, 10,5,25,5,0,10,rgb(0,0,0,255));
 
-
+      renderer->draw_triangle(200, 210, 92, 470, 308, 570, rgb(0, 0, 255, 255), true, 5, rgb(0,255,0,255));
       present_framebuffer();
     }
   }
