@@ -27,13 +27,11 @@ unsigned long channel_to_mask(uint8_t value, unsigned long mask) {
 
 // Convert your RRGGBBAA pixel into the X11 visual's pixel format.
 unsigned long to_x11_pixel(uint32_t color, Visual* visual) {
-    uint8_t r = (color >> 24) & 0xFF;
-    uint8_t g = (color >> 16) & 0xFF;
-    uint8_t b = (color >> 8) & 0xFF;
+  uint8_t r = (color >> 24) & 0xFF;
+  uint8_t g = (color >> 16) & 0xFF;
+  uint8_t b = (color >> 8) & 0xFF;
 
-    return channel_to_mask(r, visual->red_mask) |
-           channel_to_mask(g, visual->green_mask) |
-           channel_to_mask(b, visual->blue_mask);
+  return channel_to_mask(r, visual->red_mask) | channel_to_mask(g, visual->green_mask) | channel_to_mask(b, visual->blue_mask);
 }
 
 //Size of window
@@ -52,6 +50,7 @@ Framebuffer *framebuffer;
 Renderer *renderer;
 XImage *image;
 
+//Thanks AI for the help in this function
 void present_framebuffer() {
     Visual* visual = DefaultVisual(display, screen);
 
@@ -149,8 +148,8 @@ void run_window() {
       //renderer->draw_rounded_box(100, 200, 100, 200, rgb(0, 0, 255, 255), true, 10, 5, rgb(0,0,0,255));
       //renderer->draw_rounded_box(300, 300, 100, 200, rgb(0, 0, 255, 255), false, 0,15,25,0,5);
       renderer->draw_rounded_box(100, 200, 100, 200, rgb(0, 0, 255, 255), false, 10,5,25,5,0,10,rgb(0,0,0,255));
-
       renderer->draw_triangle(200, 210, 92, 470, 308, 570, rgb(0, 0, 255, 255), true, 5, rgb(0,255,0,255));
+      
       present_framebuffer();
     }
   }

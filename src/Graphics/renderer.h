@@ -46,5 +46,4 @@ private:
   
   void draw_triangle(int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color, bool filled); // triangle
   void draw_triangle(int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color, bool filled, int th, uint32_t border_color); // triangle with just border
-  void draw_triangle(int x0, int y0, int x1, int y1, int x2, int y2, uint32_t color, bool filled, int th, uint32_t border_color, int radius); // triangle with border and border radius
 };
