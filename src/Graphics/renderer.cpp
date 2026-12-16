@@ -1,5 +1,6 @@
 #include "renderer.h"
 #include "framebuffer.h"
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -40,173 +41,187 @@ pair<float, float> NormVec(float Ndx, float Ndy){
 }
 
 //ARCC
-void Renderer::draw_arc(int x, int y, int r, uint32_t color, bool filled){
+void Renderer::draw_arc(float x, float y, float r, uint32_t color, bool filled){
   r = abs(r);
-  int xc = -r;
+
+  int radius = static_cast<int>(round(r));
+  int xc = -radius;
   int yc = 0;
-  int error = 2-2*r;
+  int error = 2-2*radius;
 
   do {
     draw_pixel(x-xc, y-yc, color, 1.0f);
-    r = error;
-    if( r <= yc ){
+
+    int e2 = error;
+
+    if( e2 <= yc ){
       error += ++yc*2+1;
     }
-    if(r > xc || error > yc){
+    if(e2 > xc || error > yc){
       error += ++xc*2+1;
     }
   }while (xc < 0);
 }
 
 //Border Radius
-void Renderer::draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int r) {
-    if (w <= 0 || l <= 0) return;
+void Renderer::draw_rounded_box(float x, float y, float w, float l, uint32_t color, Bool filled, float r) {
+  if (w <= 0 || l <= 0) return;
 
-    r = abs(r);
+  r = abs(r);
 
-    float halfW = l / 2.0f;
-    float halfH = w / 2.0f;
+  float halfW = l / 2.0f;
+  float halfH = w / 2.0f;
 
-    r = min(r, static_cast<int>(min(halfW, halfH)));
+  r = min(r, min(halfW, halfH));
 
-    float cx = x + halfW;
-    float cy = y + halfH;
+  float cx = x + halfW;
+  float cy = y + halfH;
 
-    for (int py = y - 1; py <= y + w; py++) {
-        for (int px = x - 1; px <= x + l; px++) {
+  int y_start = static_cast<int>(floor(y - 1));
+  int y_end = static_cast<int>(ceil(y + w));
+  int x_start = static_cast<int>(floor(x - 1));
+  int x_end = static_cast<int>(ceil(x + l));
 
-            float fx = px + 0.5f;
-            float fy = py + 0.5f;
+  for (int py = y_start; py <= y_end; py++) {
+    for (int px = x_start; px <= x_end; px++) {
 
-            float qx = fabs(fx - cx) - (halfW - r);
-            float qy = fabs(fy - cy) - (halfH - r);
+      float fx = px + 0.5f;
+      float fy = py + 0.5f;
 
-            float ox = max(qx, 0.0f);
-            float oy = max(qy, 0.0f);
+      float qx = fabs(fx - cx) - (halfW - r);
+      float qy = fabs(fy - cy) - (halfH - r);
 
-            float distance =
-                sqrt(ox * ox + oy * oy) +
-                min(max(qx, qy), 0.0f) - r;
+      float ox = max(qx, 0.0f);
+      float oy = max(qy, 0.0f);
 
-            float coverage;
+      float distance =
+          sqrt(ox * ox + oy * oy) +
+          min(max(qx, qy), 0.0f) - r;
 
-            if (filled) {
-              coverage = 0.5f - distance;
-            } else {
-              coverage = 1.0f - fabs(distance + 0.5f);
-            }
+      float coverage;
 
-            coverage = min(max(coverage, 0.0f), 1.0f);
+      if (filled) {
+        coverage = 0.5f - distance;
+      } else {
+        coverage = 1.0f - fabs(distance + 0.5f);
+      }
 
-            if (coverage >= 1.0f) {
-                draw_pixel(px, py, color, 1.0f);
-            } else if (coverage > 0.0f) {
-                draw_pixelAA(px, py, color, coverage);
-            }
-        }
+      coverage = min(max(coverage, 0.0f), 1.0f);
+
+      if (coverage >= 1.0f) {
+        draw_pixel(px, py, color, 1.0f);
+      } else if (coverage > 0.0f) {
+        draw_pixelAA(px, py, color, coverage);
+      }
     }
+  }
 }
-void Renderer::draw_rounded_box_internal(int x, int y, int w, int l, uint32_t color, Bool filled, int Rtl, int Rtr, int Rbl, int Rbr, int th, uint32_t border_color) {
-	if (w <= 0 || l <= 0) return;
+void Renderer::draw_rounded_box_internal(float x, float y, float w, float l, uint32_t color, Bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color) {
+  if (w <= 0 || l <= 0) return;
 
-	Rtl = max(0, Rtl);
-	Rtr = max(0, Rtr);
-	Rbl = max(0, Rbl);
-	Rbr = max(0, Rbr);
+  Rtl = max(0.0f, Rtl);
+  Rtr = max(0.0f, Rtr);
+  Rbl = max(0.0f, Rbl);
+  Rbr = max(0.0f, Rbr);
 
-	th = max(0, th);
-	th = min(th, min(w, l) / 2);
+  th = max(0.0f, th);
+  th = min(th, min(w, l) / 2.0f);
 
-	float maxRadius = min(w, l) / 2.0f;
+  float maxRadius = min(w, l) / 2.0f;
 
-	Rtl = min(Rtl, (int)maxRadius);
-	Rtr = min(Rtr, (int)maxRadius);
-	Rbl = min(Rbl, (int)maxRadius);
-	Rbr = min(Rbr, (int)maxRadius);
+  Rtl = min(Rtl, maxRadius);
+  Rtr = min(Rtr, maxRadius);
+  Rbl = min(Rbl, maxRadius);
+  Rbr = min(Rbr, maxRadius);
 
-	auto rounded_sdf = [&](float px, float py, float left, float top, float right, float bottom, int rtl, int rtr, int rbl, int rbr) -> float {
-		float cx = (left + right) * 0.5f;
-		float cy = (top + bottom) * 0.5f;
+  auto rounded_sdf = [&](float px, float py, float left, float top, float right, float bottom, float rtl, float rtr, float rbl, float rbr) -> float {
+    float cx = (left + right) * 0.5f;
+    float cy = (top + bottom) * 0.5f;
 
-		float rx, ry, radius;
+    float rx, ry, radius;
 
-		if (px < cx) {
-			if (py < cy) {
-				radius = rtl;
-			} else {
-				radius = rbl;
-			}
-		} else {
-			if (py < cy) {
-				radius = rtr;
-			} else {
-				radius = rbr;
-			}
-		}
+    if (px < cx) {
+      if (py < cy) {
+        radius = rtl;
+      } else {
+        radius = rbl;
+      }
+    } else {
+      if (py < cy) {
+        radius = rtr;
+      } else {
+        radius = rbr;
+      }
+    }
 
-		rx = (right - left) * 0.5f - radius;
-		ry = (bottom - top) * 0.5f - radius;
+    rx = (right - left) * 0.5f - radius;
+    ry = (bottom - top) * 0.5f - radius;
 
-		float qx = fabs(px - cx) - rx;
-		float qy = fabs(py - cy) - ry;
+    float qx = fabs(px - cx) - rx;
+    float qy = fabs(py - cy) - ry;
 
-		float ox = max(qx, 0.0f);
-		float oy = max(qy, 0.0f);
+    float ox = max(qx, 0.0f);
+    float oy = max(qy, 0.0f);
 
-		return sqrt(ox * ox + oy * oy) + min(max(qx, qy), 0.0f) - radius;
-	};
+    return sqrt(ox * ox + oy * oy) + min(max(qx, qy), 0.0f) - radius;
+  };
 
-	for (int py = y - 1; py <= y + w; py++) {
-		for (int px = x - 1; px <= x + l; px++) {
+  int y_start = static_cast<int>(floor(y - 1));
+  int y_end = static_cast<int>(ceil(y + w));
+  int x_start = static_cast<int>(floor(x - 1));
+  int x_end = static_cast<int>(ceil(x + l));
 
-			float fx = px + 0.5f;
-			float fy = py + 0.5f;
+  for (int py = y_start; py <= y_end; py++) {
+    for (int px = x_start; px <= x_end; px++) {
 
-			float distance = rounded_sdf(fx, fy, x, y, x + l, y + w, Rtl, Rtr, Rbl, Rbr);
+      float fx = px + 0.5f;
+      float fy = py + 0.5f;
 
-			float fillCoverage = 0.0f;
-			float borderCoverage = 0.0f;
+      float distance = rounded_sdf(fx, fy, x, y, x + l, y + w, Rtl, Rtr, Rbl, Rbr);
 
-			float outerCoverage = min(max(0.5f - distance, 0.0f), 1.0f);
+      float fillCoverage = 0.0f;
+      float borderCoverage = 0.0f;
 
-			if (th > 0) {
-				float innerDistance = rounded_sdf(fx, fy, x + th, y + th, x + l - th, y + w - th, max(0, Rtl - th), max(0, Rtr - th), max(0, Rbl - th), max(0, Rbr - th));
-				float innerCoverage = min(max(0.5f - innerDistance, 0.0f), 1.0f);
+      float outerCoverage = min(max(0.5f - distance, 0.0f), 1.0f);
 
-				borderCoverage = outerCoverage * (1.0f - innerCoverage);
+      if (th > 0) {
+        float innerDistance = rounded_sdf(fx, fy, x + th, y + th, x + l - th, y + w - th, max(0.0f, Rtl - th), max(0.0f, Rtr - th), max(0.0f, Rbl - th), max(0.0f, Rbr - th));
+        float innerCoverage = min(max(0.5f - innerDistance, 0.0f), 1.0f);
 
-				if (filled) {
-					fillCoverage = innerCoverage;
-				}
-			} else if (filled) {
-				fillCoverage = outerCoverage;
-			} else {
-				borderCoverage = 1.0f - fabs(distance + 0.5f);
-			}
+        borderCoverage = outerCoverage * (1.0f - innerCoverage);
 
-			fillCoverage = min(max(fillCoverage, 0.0f), 1.0f);
-			borderCoverage = min(max(borderCoverage, 0.0f), 1.0f);
+        if (filled) {
+          fillCoverage = innerCoverage;
+        }
+      } else if (filled) {
+        fillCoverage = outerCoverage;
+      } else {
+        borderCoverage = 1.0f - fabs(distance + 0.5f);
+      }
 
-			if (borderCoverage > 0.0f) {
-				draw_pixelAA(px, py, border_color, borderCoverage);
-			}
+      fillCoverage = min(max(fillCoverage, 0.0f), 1.0f);
+      borderCoverage = min(max(borderCoverage, 0.0f), 1.0f);
 
-			if (fillCoverage > 0.0f) {
-				draw_pixelAA(px, py, color, fillCoverage);
-			}
-		}
-	}
+      if (borderCoverage > 0.0f) {
+        draw_pixelAA(px, py, border_color, borderCoverage);
+      }
+
+      if (fillCoverage > 0.0f) {
+        draw_pixelAA(px, py, color, fillCoverage);
+      }
+    }
+  }
 }
-void Renderer::draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int radius, int th, uint32_t border_color) {
-	draw_rounded_box_internal(x, y, w, l, color, filled, radius, radius, radius, radius, th, border_color);
+void Renderer::draw_rounded_box(float x, float y, float w, float l, uint32_t color, Bool filled, float radius, float th, uint32_t border_color) {
+  draw_rounded_box_internal(x, y, w, l, color, filled, radius, radius, radius, radius, th, border_color);
 }
 
-void Renderer::draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int radius, int th, int Rtl, int Rtr, int Rbl, int Rbr, uint32_t border_color) {
-	draw_rounded_box_internal(x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr, th, border_color);
+void Renderer::draw_rounded_box(float x, float y, float w, float l, uint32_t color, Bool filled, float radius, float th, float Rtl, float Rtr, float Rbl, float Rbr, uint32_t border_color) {
+  draw_rounded_box_internal(x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr, th, border_color);
 }
 
-void Renderer::draw_rounded_box(int x, int y, int w, int l, uint32_t color, Bool filled, int radius, int Rtl, int Rtr, int Rbl, int Rbr) {
-	draw_rounded_box_internal(x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr, 0, 0);
+void Renderer::draw_rounded_box(float x, float y, float w, float l, uint32_t color, Bool filled, float radius, float Rtl, float Rtr, float Rbl, float Rbr) {
+  draw_rounded_box_internal(x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr, 0.0f, 0);
 }
 
 vector<float> Interpolate(float i0, float d0, float i1, float d1) {
@@ -410,31 +425,37 @@ void Renderer::draw_line(float x0, float y0, float x1, float y1, uint32_t color)
 }
 
 //Curvy Circle
-void Renderer::draw_ellipse(int xm, int ym, int a, int b, uint32_t color, bool filled){
-  int x = -a;
+void Renderer::draw_ellipse(float xm, float ym, float a, float b, uint32_t color, bool filled){
+  a = abs(a);
+  b = abs(b);
+
+  int radiusX = static_cast<int>(round(a));
+  int radiusY = static_cast<int>(round(b));
+
+  int x = -radiusX;
   int y = 0;
 
-  long a2 = (long)a * a;
-  long b2 = (long)b * b;
-  long error = (1 + 2 * x) * b2 + x * x; // Fixes initial error so x actually increments
+  long a2 = (long)radiusX * radiusX;
+  long b2 = (long)radiusY * radiusY;
+  long error = (1 + 2 * x) * b2 + x * x;
   long error2;
 
   if (filled == true){
     do {
       draw_line(xm+x, ym+y, xm-x, ym+y, color);
       draw_line(xm+x, ym-y, xm-x, ym-y, color);
-  
+
       error2 = 2*error;
-  
-      if(error2 >= (x*2+1)*(long)b*b){
-        error += (++x*2+1)*(long)b*b;
+
+      if(error2 >= (x*2+1)*(long)radiusY*radiusY){
+        error += (++x*2+1)*(long)radiusY*radiusY;
       }
-      if(error2 <= (y*2+1)*(long)a*a){
-        error += (++y*2+1)*(long)a*a;
+      if(error2 <= (y*2+1)*(long)radiusX*radiusX){
+        error += (++y*2+1)*(long)radiusX*radiusX;
       }
     }while (x <= 0);
-  
-    while (y++ < b) {
+
+    while (y++ < radiusY) {
       draw_pixel(xm, ym+y, color, 1.0f);
       draw_pixel(xm, ym-y, color, 1.0f);
     }
@@ -447,75 +468,91 @@ void Renderer::draw_ellipse(int xm, int ym, int a, int b, uint32_t color, bool f
 
       error2 = 2*error;
 
-      if(error2 >= (x*2+1)*(long)b*b){
-        error += (++x*2+1)*(long)b*b;
+      if(error2 >= (x*2+1)*(long)radiusY*radiusY){
+        error += (++x*2+1)*(long)radiusY*radiusY;
       }
-      if(error2 <= (y*2+1)*(long)a*a){
-        error += (++y*2+1)*(long)a*a;
+      if(error2 <= (y*2+1)*(long)radiusX*radiusX){
+        error += (++y*2+1)*(long)radiusX*radiusX;
       }
-      }while (x <= 0);
+    }while (x <= 0);
 
-      while (y++ < b) {
+    while (y++ < radiusY) {
       draw_pixel(xm, ym+y, color, 1.0f);
       draw_pixel(xm, ym-y, color, 1.0f);
-      }
+    }
   }
 }
 
 
 //Circle
-void Renderer::draw_circle(int xm, int ym, int r, uint32_t color, bool filled){
+void Renderer::draw_circle(float xm, float ym, float r, uint32_t color, bool filled) {
   r = abs(r);
-  int x = -r;
-  int y = 0;
-  int error = 2-2*r;
 
-  if (filled == true){
+  int radius = static_cast<int>(round(r));
+
+  int x = -radius;
+  int y = 0;
+  int error = 2 - 2 * radius;
+
+  if (filled) {
     do {
-      draw_line(xm+x, ym+y, xm-x, ym+y, color);
-      draw_line(xm+x, ym-y, xm-x, ym-y, color);
+      draw_line(xm + x, ym + y, xm - x, ym + y, color);
+      draw_line(xm + x, ym - y, xm - x, ym - y, color);
 
       int e2 = error;
-      if( e2 <= y ){
-      error += ++y*2+1;
+
+      if (e2 <= y) {
+        error += ++y * 2 + 1;
       }
-      if(e2 > x || error > y){
-      error += ++x*2+1;
+
+      if (e2 > x || error > y) {
+        error += ++x * 2 + 1;
       }
-    }while (x < 0);
+    } while (x < 0);
   } else {
     do {
-      draw_pixel(xm-x, ym+y, color, 1.0f);
-      draw_pixel(xm+x, ym+y, color, 1.0f);
-      draw_pixel(xm+x, ym-y, color, 1.0f);
-      draw_pixel(xm-x, ym-y, color, 1.0f);
-      r = error;
-      if( r <= y ){
-        error += ++y*2+1;
+      draw_pixel(round(xm - x), round(ym + y), color, 1.0f);
+      draw_pixel(round(xm + x), round(ym + y), color, 1.0f);
+      draw_pixel(round(xm + x), round(ym - y), color, 1.0f);
+      draw_pixel(round(xm - x), round(ym - y), color, 1.0f);
+
+      int e2 = error;
+
+      if (e2 <= y) {
+        error += ++y * 2 + 1;
       }
-      if(r > x || error > y){
-        error += ++x*2+1;
+
+      if (e2 > x || error > y) {
+        error += ++x * 2 + 1;
       }
-    }while (x < 0);
+    } while (x < 0);
   }
 }
-void Renderer::draw_circle( int xm, int ym, int r, uint32_t color, bool filled, int th, uint32_t border_color, bool Shrink) {
+void Renderer::draw_circle(float xm, float ym, float r, uint32_t color, bool filled, float th, uint32_t border_color, bool Shrink) {
   r = abs(r);
-  th = max(1, th);
+  th = max(1.0f, th);
 
-  int inner_radius = Shrink ? max(0, r - th) : r;
-  int outer_radius = Shrink ? r : r + th;
+  float rth = r - th;
 
-  int inner_sq = inner_radius * inner_radius;
-  int outer_sq = outer_radius * outer_radius;
-  int radius_sq = r * r;
+  float inner_radius = Shrink ? max(0.0f, rth) : r;
+  float outer_radius = Shrink ? r : r + th;
 
-  for (int y = -outer_radius; y <= outer_radius; y++) {
-    for (int x = -outer_radius; x <= outer_radius; x++) {
-      int distance = x * x + y * y;
+  float inner_sq = inner_radius * inner_radius;
+  float outer_sq = outer_radius * outer_radius;
+  float radius_sq = r * r;
 
-      if (distance > outer_sq)
+  int y_start = static_cast<int>(floor(-outer_radius));
+  int y_end = static_cast<int>(ceil(outer_radius));
+  int x_start = static_cast<int>(floor(-outer_radius));
+  int x_end = static_cast<int>(ceil(outer_radius));
+
+  for (int y = y_start; y <= y_end; y++) {
+    for (int x = x_start; x <= x_end; x++) {
+      float distance = x * x + y * y;
+
+      if (distance > outer_sq){
         continue;
+      }
 
       bool border = distance > inner_sq && distance <= outer_sq;
       bool inside = distance <= radius_sq;
@@ -530,19 +567,23 @@ void Renderer::draw_circle( int xm, int ym, int r, uint32_t color, bool filled, 
 }
 
 //Drawing a SQUARE BOB
-void Renderer::draw_square(int x, int y, int size, uint32_t color, bool filled) {
+void Renderer::draw_square(float x, float y, float size, uint32_t color, bool filled) {
   if (filled == true){
-    for (int py = y; py < y + size; py++) {
-      for (int px = x; px < x + size; px++) {
+    int y_py = static_cast<int>(ceil(y));
+    int y_y = static_cast<int>(floor(y+size));
+    int x_px = static_cast<int>(ceil(x));
+    int x_x = static_cast<int>(floor(x+size));
+    for (int py = y_py; py < y_y; py++) {
+      for (int px = x_px; px < x_x; px++) {
         draw_pixel(px, py, color, 1.0f);
       }
     }
   } else {
 
-    int x0 = x;
-    int y0 = y;
-    int x1 = x+size-1;
-    int y1 = y+size-1;
+    float x0 = x;
+    float y0 = y;
+    float x1 = x+size-1;
+    float y1 = y+size-1;
     
     //Box
     draw_line(x0, y0, x1, y0, color);
@@ -552,18 +593,22 @@ void Renderer::draw_square(int x, int y, int size, uint32_t color, bool filled) 
 
   }
 }
-void Renderer::draw_square(int x, int y, int size, uint32_t color, bool filled, int th, uint32_t border_color) {
+void Renderer::draw_square(float x, float y, float size, uint32_t color, bool filled, float th, uint32_t border_color) {
   if (filled == true){
-    for (int py = y; py < y + size; py++) {
-      for (int px = x; px < x + size; px++) {
+    int y_py = static_cast<int>(ceil(y));
+    int y_y = static_cast<int>(floor(y+size));
+    int x_px = static_cast<int>(ceil(x));
+    int x_x = static_cast<int>(floor(x+size));
+    for (int py = y_py; py < y_y; py++) {
+      for (int px = x_px; px < x_x; px++) {
         draw_pixel(px, py, color, 1.0f);
       }
     }
-    for (int i = 0; i < th; i++){
-      int x0 = x - i;
-      int y0 = y - i;
-      int x1 = x+size-1+i;
-      int y1 = y+size-1+i;
+    for (int i = 0; i < floor(th); i++){
+      float x0 = x - i;
+      float y0 = y - i;
+      float x1 = x+size-1+i;
+      float y1 = y+size-1+i;
       draw_line(x0, y0, x1, y0, border_color);
       draw_line(x1, y0, x1, y1, border_color);
       draw_line(x1, y1, x0, y1, border_color);
@@ -571,10 +616,10 @@ void Renderer::draw_square(int x, int y, int size, uint32_t color, bool filled, 
     }
   } else {
 
-    int x0 = x;
-    int y0 = y;
-    int x1 = x+size-1;
-    int y1 = y+size-1;
+    float x0 = x;
+    float y0 = y;
+    float x1 = x+size-1;
+    float y1 = y+size-1;
     
     //Box
     draw_line(x0, y0, x1, y0, color);
@@ -582,11 +627,11 @@ void Renderer::draw_square(int x, int y, int size, uint32_t color, bool filled, 
     draw_line(x1, y1, x0, y1, color);
     draw_line(x0, y1, x0, y0, color);
 
-    for (int i = 0; i < th; i++){
-      int x2 = x - i;
-      int y2 = y - i;
-      int x3 = x+size-1+i;
-      int y3 = y+size-1+i;
+    for (int i = 0; i < floor(th); i++){
+      float x2 = x - i;
+      float y2 = y - i;
+      float x3 = x+size-1+i;
+      float y3 = y+size-1+i;
       draw_line(x2, y2, x3, y2, border_color);
       draw_line(x3, y2, x3, y3, border_color);
       draw_line(x3, y3, x2, y3, border_color);
@@ -597,18 +642,22 @@ void Renderer::draw_square(int x, int y, int size, uint32_t color, bool filled, 
 }
 
 //Is this a rectangleeeee
-void Renderer::draw_rectanlge(int x, int y, int w, int l, uint32_t color, bool filled){
+void Renderer::draw_rectangle(float x, float y, float w, float l, uint32_t color, bool filled){
   if (filled == true){
-    for(int py = y; py < y + w; py++){
-      for (int px = x; px < x + l; px++){
+    int y_py = static_cast<int>(ceil(y));
+    int y_yw = static_cast<int>(floor(y+w));
+    int y_px = static_cast<int>(ceil(x));
+    int y_xl = static_cast<int>(floor(x+l));
+    for(int py = y_py; py < y_yw; py++){
+      for (int px = y_px; px < y_xl; px++){
         draw_pixel(px, py, color, 1.0f);
       }
     }
   } else {
-    int x0 = x; 
-    int y0 = y;
-    int x1 = x + l - 1;
-    int y1 = y + w - 1;
+    float x0 = x; 
+    float y0 = y;
+    float x1 = x + l - 1;
+    float y1 = y + w - 1;
 
     draw_line(x0, y0, x1, y0, color, 1);
     draw_line(x1, y0, x1, y1, color, 1);
@@ -616,39 +665,43 @@ void Renderer::draw_rectanlge(int x, int y, int w, int l, uint32_t color, bool f
     draw_line(x0, y1, x0, y0, color, 1);
   }
 }
-void Renderer::draw_rectanlge(int x, int y, int w, int l, uint32_t color, bool filled, int th, uint32_t border_color){
+void Renderer::draw_rectangle(float x, float y, float w, float l, uint32_t color, bool filled, float th, uint32_t border_color){
   if (filled == true){
-    for(int py = y; py < y + w; py++){
-      for (int px = x; px < x + l; px++){
+    int y_py = static_cast<int>(ceil(y));
+    int y_yw = static_cast<int>(floor(y+w));
+    int y_px = static_cast<int>(ceil(x));
+    int y_xl = static_cast<int>(floor(x+l));
+    for(int py = y_py; py < y_yw; py++){
+      for (int px = y_px; px < y_xl; px++){
         draw_pixel(px, py, color, 1.0f);
       }
     }
-    for(int i = 0; i < th; i++){
-      int x0 = x - i;
-      int y0 = y - i;
-      int x1 = x+l-1+i;
-      int y1 = y+w-1+i;
+    for(int i = 0; i < floor(th); i++){
+      float x0 = x - i;
+      float y0 = y - i;
+      float x1 = x+l-1+i;
+      float y1 = y+w-1+i;
       draw_line(x0, y0, x1, y0, border_color);
       draw_line(x1, y0, x1, y1, border_color);
       draw_line(x1, y1, x0, y1, border_color);
       draw_line(x0, y1, x0, y0, border_color);
     }
   } else {
-    int x0 = x; 
-    int y0 = y;
-    int x1 = x + l - 1;
-    int y1 = y + w - 1;
+    float x0 = x; 
+    float y0 = y;
+    float x1 = x + l - 1;
+    float y1 = y + w - 1;
 
     draw_line(x0, y0, x1, y0, color, 1);
     draw_line(x1, y0, x1, y1, color, 1);
     draw_line(x1, y1, x0, y1, color, 1);
     draw_line(x0, y1, x0, y0, color, 1);
 
-    for (int i = 0; i < th; i++){
-      int x2 = x - i;
-      int y2 = y - i;
-      int x3 = x+l-1+i;
-      int y3 = y+w-1+i;
+    for (int i = 0; i < floor(th); i++){
+      float x2 = x - i;
+      float y2 = y - i;
+      float x3 = x+l-1+i;
+      float y3 = y+w-1+i;
       draw_line(x2, y2, x3, y2, border_color);
       draw_line(x3, y2, x3, y3, border_color);
       draw_line(x3, y3, x2, y3, border_color);
@@ -683,7 +736,7 @@ void Renderer::draw_triangle(float x0, float y0, float x1, float y1, float x2, f
     vector<float> x012 = x01;
     x012.insert(x012.end(), x12.begin(), x12.end());
   
-    float m = x012.size() / 2.0f;
+    int m = static_cast<int>(x012.size() / 2);
     vector<float> x_left;
     vector<float> x_right;
   
@@ -694,9 +747,15 @@ void Renderer::draw_triangle(float x0, float y0, float x1, float y1, float x2, f
       x_left = x012;
       x_right = x02;
     }
-  
-    for (int y = y0; y <= y2; y++) {
-      for (int x = x_left[y - y0]; x <= x_right[y - y0]; x++) {
+    int y_s = static_cast<int>(ceil(y0));
+    int y_e = static_cast<int>(floor(y2));
+
+    
+    for (int y = y_s; y <= y_e; y++){
+      int i = y - y_s;
+      int x_start = static_cast<int>(ceil(x_left[i]));
+      int x_end = static_cast<int>(floor(x_right[i]));
+      for (int x = x_start; x <= x_end; x++) {
           draw_pixel(x, y, color, 1.0f);
       }
     }
@@ -718,7 +777,7 @@ void Renderer::draw_triangle(float x0, float y0, float x1, float y1, float x2, f
 
     float thscale = th * 5;
 
-    for (int i = 1; i <= thscale; i++) {
+    for (int i = 1; i <= floor(thscale); i++) {
       float scale = 1.0f + (0.006f * i);
 
       float Px0 = cx + scale * (x0 - cx);
@@ -757,7 +816,7 @@ void Renderer::draw_triangle(float x0, float y0, float x1, float y1, float x2, f
     vector<float> x012 = x01;
     x012.insert(x012.end(), x12.begin(), x12.end());
   
-    float m = x012.size() / 2.0f;
+    int m = static_cast<int>(x012.size() / 2);
     vector<float> x_left;
     vector<float> x_right;
   
@@ -769,8 +828,14 @@ void Renderer::draw_triangle(float x0, float y0, float x1, float y1, float x2, f
       x_right = x02;
     }
   
-    for (int y = y0; y <= y2; y++) {
-      for (int x = x_left[y - y0]; x <= x_right[y - y0]; x++) {
+    int y_s = static_cast<int>(ceil(y0));
+    int y_e = static_cast<int>(floor(y2));
+
+    for (int y = y_s; y <= y_e; y++) {
+      int i = y - y_s;
+      int x_start = static_cast<int>(ceil(x_left[i]));
+      int x_end = static_cast<int>(floor(x_right[i]));
+      for (int x = x_start; x <= x_end; x++) {
           draw_pixel(x, y, color, 1.0f);
       }
     }
