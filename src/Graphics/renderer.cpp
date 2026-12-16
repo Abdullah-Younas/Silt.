@@ -236,9 +236,13 @@ void Renderer::clear(uint32_t color) {
 }
 
 //Drawing a frickin pixel
-void Renderer::draw_pixel(int x, int y, uint32_t color, float brightness){
-  if (x < 0 || y < 0 || x >= target->width || y >= target->height)
+void Renderer::draw_pixel(float x, float y, uint32_t color, float brightness){
+  int px = static_cast<int>(floor(x));
+  int py = static_cast<int>(floor(y));
+
+  if (px < 0 || py < 0 || px >= target->width || py >= target->height){
     return;
+  }
 
   if (brightness < 0.0f) brightness = 0.0f;
   if (brightness > 1.0f) brightness = 1.0f;
@@ -248,22 +252,20 @@ void Renderer::draw_pixel(int x, int y, uint32_t color, float brightness){
   uint8_t b = static_cast<uint8_t>(((color >> 8) & 0xFF) * brightness);
   uint8_t a = color & 0xFF;
 
-  target->pixels[y * target->width + x] =
-    (r << 24) | (g << 16) | (b << 8) | a;
+  target->pixels[py * target->width + px] = (r << 24) | (g << 16) | (b << 8) | a;
 }
-void Renderer::draw_pixelAA(int x, int y, uint32_t color, float brightness) {
-  if (x < 0 || y < 0 || x >= target->width || y >= target->height) {
+void Renderer::draw_pixelAA(float x, float y, uint32_t color, float brightness) {
+ int px = static_cast<int>(floor(x));
+  int py = static_cast<int>(floor(y));
+
+  if (px < 0 || py < 0 || px >= target->width || py >= target->height){
     return;
   }
 
-  if (brightness < 0.0f){
-    brightness = 0.0f;
-  } 
-  if (brightness > 1.0f){
-    brightness = 1.0f;
-  }
+  if (brightness < 0.0f) brightness = 0.0f;
+  if (brightness > 1.0f) brightness = 1.0f;
 
-  uint32_t old = target->pixels[y * target->width + x];
+  uint32_t old = target->pixels[py * target->width + px];
 
   float inv = 1.0f - brightness;
 
@@ -279,24 +281,25 @@ void Renderer::draw_pixelAA(int x, int y, uint32_t color, float brightness) {
   uint8_t g = static_cast<uint8_t>(round(sg * brightness + dg * inv));
   uint8_t b = static_cast<uint8_t>(round(sb * brightness + db * inv));
 
-  target->pixels[y * target->width + x] = (r << 24) | (g << 16) | (b << 8) | 0xFF;
+  target->pixels[py * target->width + px] = (r << 24) | (g << 16) | (b << 8) | 0xFF;
 }
 
 //A Line (Anti aliased) Thanks https://www.geeksforgeeks.org/dsa/anti-aliased-line-xiaolin-wus-algorithm/
-void Renderer::draw_line(int x0, int y0, int x1, int y1, uint32_t color, int th) {
+void Renderer::draw_line(float x0, float y0, float x1, float y1, uint32_t color, float th) {
 
-  if (th <= 0) return;
-
-  float dx = static_cast<float>(x1 - x0);
-  float dy = static_cast<float>(y1 - y0);
-
-  float length = sqrt(dx * dx + dy * dy);
-
-  if (length == 0.0f) {
+  if (th <= 0.0f){
     return;
   }
 
-  // Direction vector
+  float dx = x1 - x0;
+  float dy = y1 - y0;
+
+  float length = sqrt(dx * dx + dy * dy);
+
+  if (length == 0.0f){
+    return;
+  }
+
   float dirX = dx / length;
   float dirY = dy / length;
 
@@ -317,11 +320,11 @@ void Renderer::draw_line(int x0, int y0, int x1, int y1, uint32_t color, int th)
   float P4x = x1 - normalX * half;
   float P4y = y1 - normalY * half;
 
-  int minX = floor(min(min(P1x, P2x), min(P3x, P4x)));
-  int maxX = ceil(max(max(P1x, P2x), max(P3x, P4x)));
+  int minX = static_cast<int>(floor(min(min(P1x, P2x), min(P3x, P4x))));
+  int maxX = static_cast<int>(ceil(max(max(P1x, P2x), max(P3x, P4x))));
 
-  int minY = floor(min(min(P1y, P2y), min(P3y, P4y)));
-  int maxY = ceil(max(max(P1y, P2y), max(P3y, P4y)));
+  int minY = static_cast<int>(floor(min(min(P1y, P2y), min(P3y, P4y))));
+  int maxY = static_cast<int>(ceil(max(max(P1y, P2y), max(P3y, P4y))));
 
   const int samples = 4;
   const float totalSamples = samples * samples;
@@ -340,102 +343,67 @@ void Renderer::draw_line(int x0, int y0, int x1, int y1, uint32_t color, int th)
           float relX = px - x0;
           float relY = py - y0;
 
-          float projection = relX * dirX + relY * dirY;
-          float perpendicular = relX * normalX + relY * normalY;
+          float proj = relX * dirX + relY * dirY;
+          float perp = relX * normalX + relY * normalY;
 
-          if (projection >= 0.0f &&
-              projection <= length &&
-              abs(perpendicular) <= half) {
-
-              covered++;
-            }
+          if (proj >= 0.0f &&
+              proj <= length &&
+              abs(perp) <= half) {
+            covered++;
           }
+        }
       }
 
       if (covered > 0) {
-          float coverage = covered / totalSamples;
-
-          draw_pixelAA(x, y, color, coverage);
+        float coverage = covered / totalSamples;
+        draw_pixelAA(x, y, color, coverage);
       }
     }
   }
-  /* non anti aliased
-  int dx = x1 - x0;
-  dx = abs(dx);
-  
-  int dy = y1 - y0;
-  dy = -abs(dy);
-  
-  int stepx;
-  int stepy;
-  
-  if ( x0 < x1 ){
-    stepx = 1;
-  } else {
-    stepx = -1;
-  }
-
-  if ( y0 < y1 ){
-    stepy = 1;
-  } else {
-    stepy = -1;
-  }
-
-  int error = dx + dy;
-
-  while (true) {
-    draw_pixel(x0, y0, color, 1.0f);
-    if ( x0 == x1 && y0 == y1 ){
-      break;
-    }
-    
-    int e2 = 2 * error;
-    
-    if (e2 >= dy) {
-      error += dy;
-      x0 += stepx;
-    }
-    if (e2 <= dx) {
-      error += dx;
-      y0 += stepy;
-    }
-  }
-  */
 }
-void Renderer::draw_line(int x0, int y0, int x1, int y1, uint32_t color) {
+void Renderer::draw_line(float x0, float y0, float x1, float y1, uint32_t color) {
 
-  int steep = abs(y1-y0) > abs(x1-x0);
+  bool steep = abs(y1 - y0) > abs(x1 - x0);
 
-  if (steep){
+  if (steep) {
     swap(x0, y0);
     swap(x1, y1);
   }
-  if (x0 > x1){
+
+  if (x0 > x1) {
     swap(x0, x1);
     swap(y0, y1);
   }
 
-  //dx, dy -> Direction vector
   float dx = x1 - x0;
   float dy = y1 - y0;
-  float gradient = (dx == 0.0f) ? 1.0f : dy / dx;
 
-  int xpxl1 = x0;
-  int xpxl2 = x1;
-  float intersectY = y0;
+  if (dx == 0.0f) {
+    draw_pixelAA(x0, y0, color, 1.0f);
+    return;
+  }
 
-  if (steep){
-    int x;
-    for (x = xpxl1; x <= xpxl2; x++){
-      draw_pixelAA(iPartOfNumber(intersectY), x, color, rfPartOfNumber(intersectY));
-      draw_pixelAA(iPartOfNumber(intersectY) + 1, x, color, fPartOfNumber(intersectY));
+  float gradient = dy / dx;
+
+  int xpxl1 = static_cast<int>(ceil(x0));
+  int xpxl2 = static_cast<int>(floor(x1));
+
+  float intersectY = y0 + (xpxl1 - x0) * gradient;
+
+  if (steep) {
+    for (int x = xpxl1; x <= xpxl2; x++) {
+
+      draw_pixelAA(floor(intersectY), x, color, rfPartOfNumber(intersectY));
+      draw_pixelAA(floor(intersectY) + 1, x, color, fPartOfNumber(intersectY));
+
       intersectY += gradient;
     }
-  }else{
-    int x;
-    for (x = xpxl1; x <= xpxl2; x++){
-      draw_pixelAA(x, iPartOfNumber(intersectY), color, rfPartOfNumber(intersectY));
-      draw_pixelAA(x, iPartOfNumber(intersectY) + 1, color, fPartOfNumber(intersectY));
+  } else {
+    for (int x = xpxl1; x <= xpxl2; x++) {
+
+      draw_pixelAA(x, floor(intersectY), color, rfPartOfNumber(intersectY));
+      draw_pixelAA(x, floor(intersectY) + 1, color, fPartOfNumber(intersectY));
+
       intersectY += gradient;
     }
   }
