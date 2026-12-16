@@ -1,0 +1,93 @@
+#pragma once
+#include <cstdint>
+
+class Renderer;
+
+struct Point{
+  float x,y;
+};
+
+class Rect{
+  protected:
+    Point corners[4];
+    Point center;
+    float x, y, w, l;
+    uint32_t color;
+    bool filled;
+    float th;
+    uint32_t border_color;
+    float Rtl, Rtr, Rbl, Rbr;
+
+  public:
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled); // rectangle  
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float th, uint32_t border_color);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, float th, uint32_t border_color);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color);
+    void Rotate(float angle_in_degrees);
+    void Draw(Renderer& renderer) const;
+};
+
+class Square : public Rect {
+  public:
+    Square(float x, float y, float size, uint32_t color, bool filled); // square
+    Square(float x, float y, float size, uint32_t color, bool filled, float th, uint32_t border_color); // square with border
+};
+
+class Circle {
+  private:
+    Point center;
+    float r;
+    uint32_t color;
+    bool filled;
+    float th;
+    uint32_t border_color;
+    bool Shrink;
+    bool has_border;
+
+  public:
+    Circle(float xm, float ym, float r, uint32_t color, bool filled); // circle
+    Circle(float xm, float ym, float r, uint32_t color, bool filled, float th, uint32_t border_color, bool Shrink); // circle with border
+    void Move(float dx, float dy);
+    void Draw(Renderer& renderer) const;
+};
+
+class Ellipse {
+  private:
+    Point center;
+    float a, b;
+    uint32_t color;
+    bool filled;
+
+  public:
+    Ellipse(float xm, float ym, float a, float b, uint32_t color, bool filled);
+    void Draw(Renderer& renderer) const;
+};
+
+class Triangle {
+  private:
+    Point points[3];
+    uint32_t color;
+    bool filled;
+    float th;
+    uint32_t border_color;
+    bool has_border;
+
+  public:
+    Triangle(float x0, float y0, float x1, float y1, float x2, float y2, uint32_t color, bool filled);
+    Triangle(float x0, float y0, float x1, float y1, float x2, float y2, uint32_t color, bool filled, float th, uint32_t border_color);
+    void Draw(Renderer& renderer) const;
+};
+
+class Arc {
+  private:
+    Point center;
+    float radius;
+    uint32_t color;
+    bool filled;
+
+  public:
+    Arc(float x, float y, float radius, uint32_t color, bool filled);
+    void Draw(Renderer& renderer) const;
+};
