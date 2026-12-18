@@ -67,6 +67,8 @@ class Ellipse {
 
   public:
     Ellipse(float xm, float ym, float a, float b, uint32_t color, bool filled);
+    void Scale(float size_in_floats);
+    void Move(float x, float y);
     void Draw(Renderer& renderer) const;
 };
 
@@ -105,5 +107,5 @@ class Arc {
 
     void Scale(float size_in_floats);
     void Move(float x, float y);
-    void Draw(Renderer& renderer) const;
+    void Draw(Renderer& renderer) const; //Draw has rasterization gaps bug fix later
 };

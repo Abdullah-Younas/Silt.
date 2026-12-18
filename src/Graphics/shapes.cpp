@@ -468,6 +468,16 @@ Ellipse::Ellipse(float xm, float ym, float a, float b, uint32_t color, bool fill
   this->filled = filled;
 }
 
+void Ellipse::Move(float xnew, float ynew){
+  center.x += xnew;
+  center.y += ynew;
+}
+
+void Ellipse::Scale(float size_in_floats){
+  a = a * size_in_floats;
+  b = b * size_in_floats;
+}
+
 void Ellipse::Draw(Renderer& renderer) const {
   float ellipseA = abs(a);
   float ellipseB = abs(b);
