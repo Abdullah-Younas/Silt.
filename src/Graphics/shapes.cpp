@@ -663,31 +663,63 @@ void Triangle::Draw(Renderer& renderer) const {
   }
 }
 
-Arc::Arc(float x, float y, float radius, uint32_t color, bool filled) {
+Arc::Arc(float x, float y, float radius, float start_angle, float end_angle, uint32_t color, bool filled) {
   center = {x, y};
   this->radius = radius;
+  this->start_angle = start_angle;
+  this->end_angle = end_angle;
   this->color = color;
   this->filled = filled;
 }
 
+void Arc::Scale(float size_in_floats) {
+  radius = radius * size_in_floats;
+}
+
+void Arc::Move(float x, float y) {
+  center.x += x;
+  center.y += y;
+}
+
 void Arc::Draw(Renderer& renderer) const {
+  float sweep = end_angle - start_angle;
+
+  if (abs(sweep) >= 360.0f) {
+    sweep = 360.0f;
+  } else {
+    while (sweep < 0.0f) {
+      sweep += 360.0f;
+    }
+  }
+
+  if (sweep == 0.0f || radius == 0.0f) {
+    return;
+  }
+
   float r = abs(radius);
 
-  int radius = static_cast<int>(round(r));
-  int xc = -radius;
-  int yc = 0;
-  int error = 2-2*radius;
+  float arc_length = r * sweep * (3.14159265f / 180.0f);
+  int steps = max(1, static_cast<int>(ceil(arc_length)));
 
-  do {
-    renderer.draw_pixel(center.x-xc, center.y-yc, color, 1.0f);
+  float previous_x = 0.0f;
+  float previous_y = 0.0f;
 
-    int e2 = error;
+  for (int i = 0; i <= steps; i++) {
+    float angle = start_angle + (sweep * i / steps);
+    float rad = angle * (3.14159265f / 180.0f);
 
-    if( e2 <= yc ){
-      error += ++yc*2+1;
+    float x = center.x + cos(rad) * r;
+    float y = center.y + sin(rad) * r;
+
+    if (i > 0) {
+      if (filled) {
+        renderer.draw_line(center.x, center.y, x, y, color);
+      } else {
+        renderer.draw_line(previous_x, previous_y, x, y, color);
+      }
     }
-    if(e2 > xc || error > yc){
-      error += ++xc*2+1;
-    }
-  }while (xc < 0);
+
+    previous_x = x;
+    previous_y = y;
+  }
 }

@@ -84,9 +84,9 @@ class Triangle {
     Triangle(float x, float y, float size, uint32_t color, bool filled, float th, uint32_t border_color);
     Triangle(float x0, float y0, float x1, float y1, float x2, float y2, uint32_t color, bool filled);
     Triangle(float x0, float y0, float x1, float y1, float x2, float y2, uint32_t color, bool filled, float th, uint32_t border_color);
-    void Rotate(float angle_in_degrees);
-    void Scale(float size_in_floats);    
-    void Move(float xnew, float ynew);
+    void Rotate(float angle_in_degrees); //Done
+    void Scale(float size_in_floats);    //Done
+    void Move(float xnew, float ynew);//Done
     void Draw(Renderer& renderer) const;
 };
 
@@ -94,10 +94,16 @@ class Arc {
   private:
     Point center;
     float radius;
+    float start_angle;
+    float end_angle;
+
     uint32_t color;
     bool filled;
 
   public:
-    Arc(float x, float y, float radius, uint32_t color, bool filled);
+    Arc(float x, float y, float radius, float start_angle, float end_angle, uint32_t color, bool filled);
+
+    void Scale(float size_in_floats);
+    void Move(float x, float y);
     void Draw(Renderer& renderer) const;
 };

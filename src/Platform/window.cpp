@@ -139,11 +139,13 @@ void run_window() {
       Circle circle(200, 200, 50, rgb(0, 255, 0, 255), true);
       Triangle triangle(100, 100, 200, 200, 50, 250, rgb(0, 0, 255, 255), true);
       Triangle enemy(100,250, 100, rgb(255,0,255,255), true);
+      Arc curve(100,200,100,-90,0,rgb(0,0,0,255), true);
 
       rectangle.Draw(*renderer);
       circle.Draw(*renderer);
       triangle.Draw(*renderer);
       enemy.Draw(*renderer);
+      curve.Draw(*renderer);
       
       present_framebuffer();
     }
