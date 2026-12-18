@@ -243,6 +243,21 @@ void Rect::Rotate(float degrees){
   }
 }
 
+void Rect::Scale(float size_in_floats){
+  w = size_in_floats * w;
+  l = size_in_floats * l;
+}
+
+void Rect::Scale(float ws, float ls){
+  w = w * ws;
+  l = l * ls;
+}
+
+void Rect::Move(float xnew, float ynew){
+  x += xnew;
+  y += ynew;
+}
+
 void Rect::Draw(Renderer& renderer) const {
     
     bool rotated = false;

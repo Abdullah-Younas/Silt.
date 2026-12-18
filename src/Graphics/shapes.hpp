@@ -25,7 +25,10 @@ class Rect{
     Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, float th, uint32_t border_color);
     Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr);
     Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color);
-    void Rotate(float angle_in_degrees);
+    void Rotate(float angle_in_degrees); //Fixed edges after rotations
+    void Scale(float size_in_floats); //DOne
+    void Scale(float w, float l); //Keep 1.0 for either one if you dont want one changed for changing w keep l to 1.0 and vice versa //Done
+    void Move(float x, float y); //Done
     void Draw(Renderer& renderer) const;
 };
 
