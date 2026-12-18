@@ -138,10 +138,12 @@ void run_window() {
       Rect rectangle(50, 50, 100, 200, rgb(255, 0, 0, 255), true, 10, rgb(0,0,0,255));
       Circle circle(200, 200, 50, rgb(0, 255, 0, 255), true);
       Triangle triangle(100, 100, 200, 200, 50, 250, rgb(0, 0, 255, 255), true);
+      Triangle enemy(100,250, 100, rgb(255,0,255,255), true);
 
       rectangle.Draw(*renderer);
       circle.Draw(*renderer);
       triangle.Draw(*renderer);
+      enemy.Draw(*renderer);
       
       present_framebuffer();
     }

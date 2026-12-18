@@ -543,6 +543,59 @@ Triangle::Triangle(float x0, float y0, float x1, float y1, float x2, float y2, u
   has_border = true;
 }
 
+Triangle::Triangle(float x, float y, float size, uint32_t color, bool filled){
+  points[0] = {x + size/2, y};
+  points[1] = {x, y + size};
+  points[2] = {x + size, y + size};
+  this->color = color; 
+  this->filled = filled;
+}
+
+Triangle::Triangle(float x, float y, float size, uint32_t color, bool filled, float th, uint32_t border_color){
+  points[0] = {x + size/2, y};
+  points[1] = {x, y + size};
+  points[2] = {x + size, y + size};
+  this->color = color; 
+  this->filled = filled;
+  this->th = th;
+  this->border_color = border_color;
+}
+
+void Triangle::Rotate(float angle_in_degrees){
+  float rad = angle_in_degrees * (3.14159265f / 180.0f);
+
+  float s = sin(rad);
+  float c = cos(rad);
+
+  float cx = (points[0].x + points[1].x + points[2].x) / 3.0f;
+  float cy = (points[0].y + points[1].y + points[2].y) / 3.0f;
+
+  for (int i = 0; i < 3; i++) {
+    float tx = points[i].x - cx;
+    float ty = points[i].y - cy;
+
+    points[i].x = cx + (tx * c - ty * s);
+    points[i].y = cy + (tx * s + ty * c);
+  }
+}
+
+void Triangle::Scale(float size_in_floats) {
+  float cx = (points[0].x + points[1].x + points[2].x) / 3.0f;
+  float cy = (points[0].y + points[1].y + points[2].y) / 3.0f;
+
+  for (int i = 0; i < 3; i++) {
+    points[i].x = cx + (points[i].x - cx) * size_in_floats;
+    points[i].y = cy + (points[i].y - cy) * size_in_floats;
+  }
+}
+
+void Triangle::Move(float x, float y) {
+  for (int i = 0; i < 3; i++) {
+    points[i].x += x;
+    points[i].y += y;
+  }
+}
+
 void Triangle::Draw(Renderer& renderer) const {
   float x0 = points[0].x;
   float y0 = points[0].y;

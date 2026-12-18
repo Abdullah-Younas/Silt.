@@ -1,4 +1,5 @@
 #pragma once
+#include <X11/Xlib.h>
 #include <cstdint>
 
 class Renderer;
@@ -79,8 +80,13 @@ class Triangle {
     bool has_border;
 
   public:
+    Triangle(float x, float y, float size, uint32_t color, bool filled);
+    Triangle(float x, float y, float size, uint32_t color, bool filled, float th, uint32_t border_color);
     Triangle(float x0, float y0, float x1, float y1, float x2, float y2, uint32_t color, bool filled);
     Triangle(float x0, float y0, float x1, float y1, float x2, float y2, uint32_t color, bool filled, float th, uint32_t border_color);
+    void Rotate(float angle_in_degrees);
+    void Scale(float size_in_floats);    
+    void Move(float xnew, float ynew);
     void Draw(Renderer& renderer) const;
 };
 
