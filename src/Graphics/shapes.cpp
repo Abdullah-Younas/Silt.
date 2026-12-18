@@ -376,6 +376,10 @@ void Circle::Move(float dx, float dy){
   center.y += dy;
 }
 
+void Circle::Scale(float rnew){
+  r = r * rnew;
+}
+
 void Circle::Draw(Renderer& renderer) const {
   if (has_border) {
     float radius = abs(r);

@@ -52,7 +52,8 @@ class Circle {
   public:
     Circle(float xm, float ym, float r, uint32_t color, bool filled); // circle
     Circle(float xm, float ym, float r, uint32_t color, bool filled, float th, uint32_t border_color, bool Shrink); // circle with border
-    void Move(float dx, float dy);
+    void Move(float dx, float dy); //Done
+    void Scale(float size_in_floats); //Done
     void Draw(Renderer& renderer) const;
 };
 
