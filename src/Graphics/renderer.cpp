@@ -13,7 +13,6 @@ using namespace std;
 
 Renderer::Renderer(Framebuffer *framebuffer) { target = framebuffer; }
 
-
 //funcs maths
 float fPartOfNumber(float x)
 {
@@ -45,10 +44,25 @@ void Renderer::draw_pixel(float x, float y, uint32_t color, float brightness){
   if (brightness < 0.0f) brightness = 0.0f;
   if (brightness > 1.0f) brightness = 1.0f;
 
-  uint8_t r = static_cast<uint8_t>(((color >> 24) & 0xFF) * brightness);
-  uint8_t g = static_cast<uint8_t>(((color >> 16) & 0xFF) * brightness);
-  uint8_t b = static_cast<uint8_t>(((color >> 8) & 0xFF) * brightness);
-  uint8_t a = color & 0xFF;
+  uint8_t r = static_cast<uint8_t>(((color >> 24) & 0xFF));
+  uint8_t g = static_cast<uint8_t>(((color >> 16) & 0xFF));
+  uint8_t b = static_cast<uint8_t>(((color >> 8) & 0xFF));
+  uint8_t a = static_cast<uint8_t>((color & 0xFF) * brightness);
+
+  if(a==0){
+    return;
+  }
+
+  uint32_t bg_Color = target->pixels[py * target->width + px];
+  uint8_t bg_R = (bg_Color >> 24) & 0xFF;
+  uint8_t bg_G = (bg_Color >> 16) & 0xFF;
+  uint8_t bg_B = (bg_Color >> 8) & 0xFF;
+  uint8_t bg_a = bg_Color & 0xFF;
+
+  r = static_cast<uint8_t>((r * a + bg_R * (255 - a))/255);
+  g = static_cast<uint8_t>((g * a + bg_G * (255 - a))/255);
+  b = static_cast<uint8_t>((b * a + bg_B * (255 - a))/255);
+  a = static_cast<uint8_t>(a + (bg_a * (255 - a)) / 255);
 
   target->pixels[py * target->width + px] = (r << 24) | (g << 16) | (b << 8) | a;
 }
@@ -63,9 +77,13 @@ void Renderer::draw_pixelAA(float x, float y, uint32_t color, float brightness) 
   if (brightness < 0.0f) brightness = 0.0f;
   if (brightness > 1.0f) brightness = 1.0f;
 
-  uint32_t old = target->pixels[py * target->width + px];
+  float sa = ((color & 0xFF) / 255.0f) * brightness; // alpha
+  if(sa <= 0.0f){
+    return;
+  }
+  float inv = 1.0f - sa;
 
-  float inv = 1.0f - brightness;
+  uint32_t old = target->pixels[py * target->width + px];
 
   uint8_t sr = (color >> 24) & 0xFF;
   uint8_t sg = (color >> 16) & 0xFF;
@@ -74,12 +92,14 @@ void Renderer::draw_pixelAA(float x, float y, uint32_t color, float brightness) 
   uint8_t dr = (old >> 24) & 0xFF;
   uint8_t dg = (old >> 16) & 0xFF;
   uint8_t db = (old >> 8) & 0xFF;
+  uint8_t da = old & 0xFF; // alpha
 
   uint8_t r = static_cast<uint8_t>(round(sr * brightness + dr * inv));
   uint8_t g = static_cast<uint8_t>(round(sg * brightness + dg * inv));
   uint8_t b = static_cast<uint8_t>(round(sb * brightness + db * inv));
+  uint8_t a = static_cast<uint8_t>(round(255.0f * sa + da * inv));
 
-  target->pixels[py * target->width + px] = (r << 24) | (g << 16) | (b << 8) | 0xFF;
+  target->pixels[py * target->width + px] = (r << 24) | (g << 16) | (b << 8) | a;
 }
 
 //A Line (Anti aliased) Thanks https://www.geeksforgeeks.org/dsa/anti-aliased-line-xiaolin-wus-algorithm/
