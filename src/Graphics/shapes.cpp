@@ -6,10 +6,89 @@
 #include <cstdlib>
 #include <utility>
 #include <vector>
-
+#include <memory> //loading shape into mem and applying blur on it
 #define degree_one 0.017453292
 
 using namespace std;
+
+namespace {
+  void BoxBlurAlpha(vector<uint8_t>& src, vector<uint8_t>& dst, int w, int h, int radius) {
+    if (radius <= 0) return;
+    float inv = 1.0f / (2 * radius + 1);
+
+    for (int y = 0; y < h; y++) {
+      int sum = 0;
+      int row = y * w;
+      for (int i = -radius; i <= radius; i++) {
+        sum += src[row + clamp(i, 0, w - 1)];
+      }
+      for (int x = 0; x < w; x++) {
+        dst[row + x] = static_cast<uint8_t>(sum * inv);
+        sum += src[row + min(x + radius + 1, w - 1)] - src[row + max(x - radius, 0)];
+      }
+    }
+
+    for (int x = 0; x < w; x++) {
+      int sum = 0;
+      for (int i = -radius; i <= radius; i++) {
+        sum += dst[clamp(i, 0, h - 1) * w + x];
+      }
+      for (int y = 0; y < h; y++) {
+        src[y * w + x] = static_cast<uint8_t>(sum * inv);
+        sum += dst[min(y + radius + 1, h - 1) * w + x] - dst[max(y - radius, 0) * w + x];
+      }
+    }
+  }
+}
+
+void Shape::RenderShadow(Renderer& renderer) const {
+  int width = renderer.get_width();
+  int height = renderer.get_height();
+
+  // 1. Create temporary offscreen buffer
+  Framebuffer maskFB(width, height);
+  Renderer maskRenderer(&maskFB);
+  maskRenderer.clear(0x00000000);
+
+  // 2. Duplicate the shape polymorphically
+  unique_ptr<Shape> copy(Clone());
+  copy->shadow.enabled = false;     // Prevent infinite recursion
+  copy->color = 0xFFFFFFFF;         // Solid white mask
+  copy->border_color = 0xFFFFFFFF;
+
+  if (shadow.size != 1.0f) {
+    copy->Scale(shadow.size);
+  }
+  copy->Move(shadow.offset_x, shadow.offset_y);
+
+  // 3. Rasterize duplicated shape into mask
+  copy->DrawRaw(maskRenderer);
+
+  // 4. Extract alpha channel & apply 3-pass Gaussian-approx blur
+  vector<uint8_t> alphaBuf(width * height);
+  vector<uint8_t> tempBuf(width * height);
+  for (int i = 0; i < width * height; i++) {
+    alphaBuf[i] = maskFB.pixels[i] & 0xFF;
+  }
+
+  int boxRadius = static_cast<int>(round(shadow.blur * 0.5f));
+  if (boxRadius > 0) {
+    for (int pass = 0; pass < 3; pass++) {
+      BoxBlurAlpha(alphaBuf, tempBuf, width, height, boxRadius);
+    }
+  }
+
+  // 5. Composite tinted shadow onto main screen
+  for (int py = 0; py < height; py++) {
+    for (int px = 0; px < width; px++) {
+      uint8_t a = alphaBuf[py * width + px];
+      if (a > 0) {
+        renderer.draw_pixel(px, py, shadow.color, a / 255.0f);
+      }
+    }
+  }
+}
+
 
 namespace {
 
@@ -243,32 +322,51 @@ void Rect::Rotate(float degrees){
   }
 }
 
-void Rect::Scale(float size_in_floats){
-  w = size_in_floats * w;
-  l = size_in_floats * l;
+void Rect::Scale(float size_in_floats) {
+  w *= size_in_floats;
+  l *= size_in_floats;
+  x = center.x - l * 0.5f;
+  y = center.y - w * 0.5f;
+  for (int i = 0; i < 4; i++) {
+    corners[i].x = center.x + (corners[i].x - center.x) * size_in_floats;
+    corners[i].y = center.y + (corners[i].y - center.y) * size_in_floats;
+  }
 }
 
-void Rect::Scale(float ws, float ls){
-  w = w * ws;
-  l = l * ls;
+void Rect::Scale(float ws, float ls) {
+  w *= ws;
+  l *= ls;
+  x = center.x - l * 0.5f;
+  y = center.y - w * 0.5f;
+  for (int i = 0; i < 4; i++) {
+    corners[i].x = center.x + (corners[i].x - center.x) * ls;
+    corners[i].y = center.y + (corners[i].y - center.y) * ws;
+  }
 }
+
 
 void Rect::Move(float xnew, float ynew){
   x += xnew;
   y += ynew;
+  center.x += xnew;
+  center.y += ynew;
+  for (int i = 0; i < 4; i++) {
+    corners[i].x += xnew;
+    corners[i].y += ynew;
+  }
 }
 
-void Rect::Draw(Renderer& renderer) const {
-    
-    bool rotated = false;
-    if (corners[0].y != corners[1].y || corners[1].x != corners[2].x || corners[2].y != corners[3].y || corners[3].x != corners[0].x) {
-        rotated = true;
-    }
+void Rect::DrawRaw(Renderer& renderer) const {
 
-    if (!rotated && (Rtl != 0 || Rtr != 0 || Rbl != 0 || Rbr != 0)) {
-        DrawRoundedRect(renderer, x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr, th, border_color);
-        return;
-    }
+  bool rotated = false;
+  if (corners[0].y != corners[1].y || corners[1].x != corners[2].x || corners[2].y != corners[3].y || corners[3].x != corners[0].x) {
+    rotated = true;
+  }
+
+  if (!rotated && (Rtl != 0 || Rtr != 0 || Rbl != 0 || Rbr != 0)) {
+    DrawRoundedRect(renderer, x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr, th, border_color);
+    return;
+  }
 
     if (!rotated) {
         if (filled == true){
@@ -380,7 +478,7 @@ void Circle::Scale(float rnew){
   r = r * rnew;
 }
 
-void Circle::Draw(Renderer& renderer) const {
+void Circle::DrawRaw(Renderer& renderer) const {
   if (has_border) {
     float radius = abs(r);
     float thickness = max(1.0f, th);
@@ -478,7 +576,7 @@ void Ellipse::Scale(float size_in_floats){
   b = b * size_in_floats;
 }
 
-void Ellipse::Draw(Renderer& renderer) const {
+void Ellipse::DrawRaw(Renderer& renderer) const {
   float ellipseA = abs(a);
   float ellipseB = abs(b);
 
@@ -606,7 +704,7 @@ void Triangle::Move(float x, float y) {
   }
 }
 
-void Triangle::Draw(Renderer& renderer) const {
+void Triangle::DrawRaw(Renderer& renderer) const {
   float x0 = points[0].x;
   float y0 = points[0].y;
   float x1 = points[1].x;
@@ -691,7 +789,7 @@ void Arc::Move(float x, float y) {
   center.y += y;
 }
 
-void Arc::Draw(Renderer& renderer) const {
+void Arc::DrawRaw(Renderer& renderer) const {
   float sweep = end_angle - start_angle;
 
   if (abs(sweep) >= 360.0f) {

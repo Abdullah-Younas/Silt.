@@ -143,7 +143,7 @@ void run_window() {
       Arc curve(100,200,100,-90,0,rgb(0,0,255,255), true);
       Ellipse moon(300,300,25,30,rgb(0,0,0,255), true);
       */
-
+      rectangle.Shadow(10, 10, rgb(255,0,0,100), 20);
       rectangle.Draw(*renderer);
       /*
       circle.Draw(*renderer);

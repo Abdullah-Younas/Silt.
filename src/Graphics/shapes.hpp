@@ -4,108 +4,155 @@
 
 class Renderer;
 
-struct Point{
-  float x,y;
+struct Point {
+  float x, y;
 };
 
-class Rect{
+struct ShadowData {
+  bool enabled = false;
+  float offset_x = 0.0f;
+  float offset_y = 0.0f;
+  uint32_t color = 0x00000088;
+  float blur = 0.0f;
+  float size = 1.0f; // scale multiplier (1.0f = exact shape size)
+};
+
+class Shape {
+  protected:
+    uint32_t color = 0;
+    uint32_t border_color = 0;
+    ShadowData shadow;
+
+    // Clones the concrete shape, applies shadow transforms, blurs, and draws
+    void RenderShadow(Renderer& renderer) const;
+    virtual Shape* Clone() const = 0;
+
+  public:
+    virtual ~Shape() = default;
+
+    // Single Shadow function shared by ALL shapes
+    void Shadow(float offset_x, float offset_y, uint32_t color, float blur, float size = 1.0f) {
+      shadow = {true, offset_x, offset_y, color, blur, size};
+    }
+
+    virtual void Move(float dx, float dy) = 0;
+    virtual void Scale(float size_in_floats) = 0;
+    virtual void DrawRaw(Renderer& renderer) const = 0;
+
+    // Call this to draw the shape (automatically draws shadow first if enabled)
+    void Draw(Renderer& renderer) const {
+      if (shadow.enabled) {
+        RenderShadow(renderer);
+      }
+      DrawRaw(renderer);
+    }
+};
+
+class Rect : public Shape {
   protected:
     Point corners[4];
     Point center;
     float x, y, w, l;
-    uint32_t color;
     bool filled;
     float th;
-    uint32_t border_color;
     float Rtl, Rtr, Rbl, Rbr;
 
+    Shape* Clone() const override { return new Rect(*this); }
+
   public:
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled); // rectangle  
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled);
     Rect(float x, float y, float w, float l, uint32_t color, bool filled, float th, uint32_t border_color);
     Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius);
     Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, float th, uint32_t border_color);
     Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr);
     Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color);
-    void Rotate(float angle_in_degrees); //Fixed edges after rotations
-    void Scale(float size_in_floats); //DOne
-    void Scale(float w, float l); //Keep 1.0 for either one if you dont want one changed for changing w keep l to 1.0 and vice versa //Done
-    void Move(float x, float y); //Done
-    void Draw(Renderer& renderer) const;
+
+    void Rotate(float angle_in_degrees);
+    void Scale(float size_in_floats) override;
+    void Scale(float w, float l);
+    void Move(float x, float y) override;
+    void DrawRaw(Renderer& renderer) const override;
 };
 
 class Square : public Rect {
+  protected:
+    Shape* Clone() const override { return new Square(*this); }
   public:
-    Square(float x, float y, float size, uint32_t color, bool filled); // square
-    Square(float x, float y, float size, uint32_t color, bool filled, float th, uint32_t border_color); // square with border
+    Square(float x, float y, float size, uint32_t color, bool filled);
+    Square(float x, float y, float size, uint32_t color, bool filled, float th, uint32_t border_color);
 };
 
-class Circle {
+class Circle : public Shape {
   private:
     Point center;
     float r;
-    uint32_t color;
     bool filled;
     float th;
-    uint32_t border_color;
     bool Shrink;
     bool has_border;
 
+  protected:
+    Shape* Clone() const override { return new Circle(*this); }
+
   public:
-    Circle(float xm, float ym, float r, uint32_t color, bool filled); // circle
-    Circle(float xm, float ym, float r, uint32_t color, bool filled, float th, uint32_t border_color, bool Shrink); // circle with border
-    void Move(float dx, float dy); //Done
-    void Scale(float size_in_floats); //Done
-    void Draw(Renderer& renderer) const;
+    Circle(float xm, float ym, float r, uint32_t color, bool filled);
+    Circle(float xm, float ym, float r, uint32_t color, bool filled, float th, uint32_t border_color, bool Shrink);
+    void Move(float dx, float dy) override;
+    void Scale(float size_in_floats) override;
+    void DrawRaw(Renderer& renderer) const override;
 };
 
-class Ellipse {
+class Ellipse : public Shape {
   private:
     Point center;
     float a, b;
-    uint32_t color;
     bool filled;
+
+  protected:
+    Shape* Clone() const override { return new Ellipse(*this); }
 
   public:
     Ellipse(float xm, float ym, float a, float b, uint32_t color, bool filled);
-    void Scale(float size_in_floats);
-    void Move(float x, float y);
-    void Draw(Renderer& renderer) const;
+    void Scale(float size_in_floats) override;
+    void Move(float x, float y) override;
+    void DrawRaw(Renderer& renderer) const override;
 };
 
-class Triangle {
+class Triangle : public Shape {
   private:
     Point points[3];
-    uint32_t color;
     bool filled;
     float th;
-    uint32_t border_color;
     bool has_border;
+
+  protected:
+    Shape* Clone() const override { return new Triangle(*this); }
 
   public:
     Triangle(float x, float y, float size, uint32_t color, bool filled);
     Triangle(float x, float y, float size, uint32_t color, bool filled, float th, uint32_t border_color);
     Triangle(float x0, float y0, float x1, float y1, float x2, float y2, uint32_t color, bool filled);
     Triangle(float x0, float y0, float x1, float y1, float x2, float y2, uint32_t color, bool filled, float th, uint32_t border_color);
-    void Rotate(float angle_in_degrees); //Done
-    void Scale(float size_in_floats);    //Done
-    void Move(float xnew, float ynew);//Done
-    void Draw(Renderer& renderer) const;
+    void Rotate(float angle_in_degrees);
+    void Scale(float size_in_floats) override;
+    void Move(float xnew, float ynew) override;
+    void DrawRaw(Renderer& renderer) const override;
 };
 
-class Arc {
+class Arc : public Shape {
   private:
     Point center;
     float radius;
     float start_angle;
     float end_angle;
-
-    uint32_t color;
     bool filled;
+
+  protected:
+    Shape* Clone() const override { return new Arc(*this); }
 
   public:
     Arc(float x, float y, float radius, float start_angle, float end_angle, uint32_t color, bool filled);
-
-    void Scale(float size_in_floats);
-    void Move(float x, float y);
-    void Draw(Renderer& renderer) const; //Draw has rasterization gaps bug fix later
+    void Scale(float size_in_floats) override;
+    void Move(float x, float y) override;
+    void DrawRaw(Renderer& renderer) const override;
 };

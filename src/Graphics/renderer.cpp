@@ -16,12 +16,58 @@ Renderer::Renderer(Framebuffer *framebuffer) { target = framebuffer; }
 //funcs maths
 float fPartOfNumber(float x)
 {
-    return x - floor(x);
+  return x - floor(x);
 }
 
 float rfPartOfNumber(float x)
 {
-    return 1.0f - fPartOfNumber(x);
+  return 1.0f - fPartOfNumber(x);
+}
+
+// Helper falloff curve that copies Gaussian blur
+float shadow_falloff(float dist, float blur) {
+  if (blur <= 0.0f) {
+    return (dist <= 0.0f) ? 1.0f : 0.0f;
+  }
+  float t = std::clamp((dist + blur) / (2.0f * blur), 0.0f, 1.0f);
+  return 1.0f - (t * t * (3.0f - 2.0f * t));
+}
+
+void Renderer::draw_box_shadow(float shadowX, float shadowY, float width, float height, float radius, uint32_t color, float blur) {
+    int minX = static_cast<int>(std::floor(shadowX - blur));
+    int maxX = static_cast<int>(std::ceil(shadowX + width + blur));
+    int minY = static_cast<int>(std::floor(shadowY - blur));
+    int maxY = static_cast<int>(std::ceil(shadowY + height + blur));
+
+    //boundaries so it doesn't booms off
+    minX = std::max(0, minX);
+    maxX = std::min(target->width - 1, maxX);
+    minY = std::max(0, minY);
+    maxY = std::min(target->height - 1, maxY);
+
+    // calculating box center
+    float halfW = width * 0.5f;
+    float halfH = height * 0.5f;
+    float centerX = shadowX + halfW;
+    float centerY = shadowY + halfH;
+    float r = std::min(radius, std::min(halfW, halfH));
+
+    for (int py = minY; py <= maxY; py++) {
+        for (int px = minX; px <= maxX; px++) {
+            float dx = std::abs((px + 0.5f) - centerX) - (halfW - r);
+            float dy = std::abs((py + 0.5f) - centerY) - (halfH - r);
+
+            float outsideDist = std::sqrt(std::max(dx, 0.0f) * std::max(dx, 0.0f) + std::max(dy, 0.0f) * std::max(dy, 0.0f));
+            float insideDist = std::min(std::max(dx, dy), 0.0f);
+            float sdf = outsideDist + insideDist - r;
+
+            // Calculate alpha multiplier and draw
+            float alpha = shadow_falloff(sdf, blur);
+            if (alpha > 0.001f) {
+              draw_pixel(px, py, color, alpha);
+            }
+        }
+    }
 }
 
 

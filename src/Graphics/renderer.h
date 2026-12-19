@@ -13,7 +13,9 @@ class Renderer {
 private:
   Framebuffer *target;
   
-  public:
+  public: 
+  int get_width() const { return target->width; }
+  int get_height() const { return target->height; }
   Renderer(Framebuffer *framebuffer);
   void clear(uint32_t color);
 
@@ -22,4 +24,5 @@ private:
   
   void draw_line(float x0, float y0, float x1, float y1, uint32_t color); // simple line
   void draw_line(float x0, float y0, float x1, float y1, uint32_t color, float th); // thick line
+  void draw_box_shadow(float sX, float sY, float w, float h, float r, uint32_t color, float blur);
 };
