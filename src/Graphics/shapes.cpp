@@ -7,6 +7,11 @@
 #include <utility>
 #include <vector>
 #include <memory> //loading shape into mem and applying blur on it
+#include "stb_image.h"
+#include <cstring>
+#include "math.h"
+#include <cmath>
+#include <iostream>
 #define degree_one 0.017453292
 
 using namespace std;
@@ -344,6 +349,32 @@ void Rect::Scale(float ws, float ls) {
   }
 }
 
+void Rect::Image(const char* filepath, float opacity) {
+  int channels;
+  unsigned char* data = stbi_load(filepath, &imgW, &imgH, &channels, 4);
+  if (!data) {
+    std::cerr << "Failed to load image: " << filepath << "\n";
+    imgW = imgH = 0;
+    image_pixels.clear();
+    return;
+  }
+
+  img_opacity = opacity;
+  image_pixels.resize(imgW * imgH);
+
+  // Pre-pack pixels into 0xRRGGBBAA once on load
+  for (int i = 0; i < imgW * imgH; ++i) {
+    uint8_t r = data[i * 4 + 0];
+    uint8_t g = data[i * 4 + 1];
+    uint8_t b = data[i * 4 + 2];
+    uint8_t a = data[i * 4 + 3];
+    image_pixels[i] = (static_cast<uint32_t>(r) << 24) | (static_cast<uint32_t>(g) << 16) | (static_cast<uint32_t>(b) << 8)  | static_cast<uint32_t>(a);
+  }
+
+  stbi_image_free(data);
+}
+
+
 
 void Rect::Move(float xnew, float ynew){
   x += xnew;
@@ -363,12 +394,41 @@ void Rect::DrawRaw(Renderer& renderer) const {
     rotated = true;
   }
 
+
+  if (!image_pixels.empty() && imgW > 0 && imgH > 0 && l > 0 && w > 0) {
+    int screenW = renderer.get_width();
+    int screenH = renderer.get_height();
+
+    int startX = std::max(0, static_cast<int>(std::ceil(x)));
+    int startY = std::max(0, static_cast<int>(std::ceil(y)));
+    int endX   = std::min(screenW, static_cast<int>(std::floor(x + l)));
+    int endY   = std::min(screenH, static_cast<int>(std::floor(y + w)));
+
+    for (int py = startY; py < endY; ++py) {
+      int srcY = static_cast<int>(((py - y) / w) * imgH);
+      srcY = std::clamp(srcY, 0, imgH - 1);
+
+      for (int px = startX; px < endX; ++px) {
+        int srcX = static_cast<int>(((px - x) / l) * imgW);
+        srcX = std::clamp(srcX, 0, imgW - 1);
+
+        uint32_t pixel = image_pixels[srcY * imgW + srcX];
+        uint8_t a = pixel & 0xFF;
+        if (a == 0) continue;
+
+        float finalAlpha = (a / 255.0f) * img_opacity;
+        renderer.draw_pixel(px, py, pixel, finalAlpha);
+      }
+    }
+    return; // Skip solid color fill if rendering an image
+  }
+
   if (!rotated && (Rtl != 0 || Rtr != 0 || Rbl != 0 || Rbr != 0)) {
     DrawRoundedRect(renderer, x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr, th, border_color);
     return;
   }
 
-    if (!rotated) {
+  if (!rotated) {
         if (filled == true){
         int y_py = static_cast<int>(ceil(y));
         int y_yw = static_cast<int>(floor(y+w));
@@ -412,40 +472,40 @@ void Rect::DrawRaw(Renderer& renderer) const {
         }
         }
         return;
-    }
+  }
 
-    if (!filled) {
-        for (int i = 0; i < 4; i++) {
-        renderer.draw_line(corners[i].x, corners[i].y, corners[(i + 1) % 4].x, corners[(i + 1) % 4].y, color, max(1.0f, th));
-        }
-        return;
-    }
+  if (!filled) {
+      for (int i = 0; i < 4; i++) {
+      renderer.draw_line(corners[i].x, corners[i].y, corners[(i + 1) % 4].x, corners[(i + 1) % 4].y, color, max(1.0f, th));
+      }
+      return;
+  }
 
-    float minY = corners[0].y;
-    float maxY = corners[0].y;
-    for (int i = 1; i < 4; i++) {
-        minY = min(minY, corners[i].y);
-        maxY = max(maxY, corners[i].y);
-    }
-    for (int py = static_cast<int>(ceil(minY)); py <= static_cast<int>(floor(maxY)); py++) {
-        vector<float> intersections;
-        for (int i = 0; i < 4; i++) {
-        Point a = corners[i];
-        Point b = corners[(i + 1) % 4];
-        if ((a.y <= py && b.y > py) || (b.y <= py && a.y > py)) {
-            intersections.push_back(a.x + (py - a.y) * (b.x - a.x) / (b.y - a.y));
-        }
-        }
-        if (intersections.size() >= 2) {
-        sort(intersections.begin(), intersections.end());
-        for (int px = static_cast<int>(ceil(intersections.front())); px <= static_cast<int>(floor(intersections.back())); px++) {
-            renderer.draw_pixel(px, py, color, 1.0f);
-        }
-        }
-    }
-    for (int i = 0; i < 4; i++) {
-        renderer.draw_line(corners[i].x, corners[i].y, corners[(i + 1) % 4].x, corners[(i + 1) % 4].y, border_color, th);
-    }
+  float minY = corners[0].y;
+  float maxY = corners[0].y;
+  for (int i = 1; i < 4; i++) {
+      minY = min(minY, corners[i].y);
+      maxY = max(maxY, corners[i].y);
+  }
+  for (int py = static_cast<int>(ceil(minY)); py <= static_cast<int>(floor(maxY)); py++) {
+      vector<float> intersections;
+      for (int i = 0; i < 4; i++) {
+      Point a = corners[i];
+      Point b = corners[(i + 1) % 4];
+      if ((a.y <= py && b.y > py) || (b.y <= py && a.y > py)) {
+          intersections.push_back(a.x + (py - a.y) * (b.x - a.x) / (b.y - a.y));
+      }
+      }
+      if (intersections.size() >= 2) {
+      sort(intersections.begin(), intersections.end());
+      for (int px = static_cast<int>(ceil(intersections.front())); px <= static_cast<int>(floor(intersections.back())); px++) {
+          renderer.draw_pixel(px, py, color, 1.0f);
+      }
+      }
+  }
+  for (int i = 0; i < 4; i++) {
+      renderer.draw_line(corners[i].x, corners[i].y, corners[(i + 1) % 4].x, corners[(i + 1) % 4].y, border_color, th);
+  }
 }
 
 Square::Square(float x, float y, float size, uint32_t color, bool filled) : Rect(x, y, size, size, color, filled) {}

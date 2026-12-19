@@ -1,6 +1,7 @@
 #pragma once
 #include <X11/Xlib.h>
 #include <cstdint>
+#include <vector>
 
 class Renderer;
 
@@ -14,7 +15,7 @@ struct ShadowData {
   float offset_y = 0.0f;
   uint32_t color = 0x00000088;
   float blur = 0.0f;
-  float size = 1.0f; // scale multiplier (1.0f = exact shape size)
+  float size = 1.0f;
 };
 
 class Shape {
@@ -23,7 +24,6 @@ class Shape {
     uint32_t border_color = 0;
     ShadowData shadow;
 
-    // Clones the concrete shape, applies shadow transforms, blurs, and draws
     void RenderShadow(Renderer& renderer) const;
     virtual Shape* Clone() const = 0;
 
@@ -57,7 +57,14 @@ class Rect : public Shape {
     float th;
     float Rtl, Rtr, Rbl, Rbr;
 
-    Shape* Clone() const override { return new Rect(*this); }
+    std::vector<uint32_t> image_pixels;
+    int imgW = 0;
+    int imgH = 0;
+    float img_opacity = 1.0f;
+
+    Shape* Clone() const override { 
+      return new Rect(*this);
+    }
 
   public:
     Rect(float x, float y, float w, float l, uint32_t color, bool filled);
@@ -72,6 +79,10 @@ class Rect : public Shape {
     void Scale(float w, float l);
     void Move(float x, float y) override;
     void DrawRaw(Renderer& renderer) const override;
+    ~Rect() override = default;
+    
+    void Image(const char* filepath, float opacity = 1.0f);
+    
 };
 
 class Square : public Rect {

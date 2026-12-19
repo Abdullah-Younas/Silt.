@@ -144,9 +144,9 @@ void run_window() {
       Ellipse moon(300,300,25,30,rgb(0,0,0,255), true);
       */
       rectangle.Shadow(10, 10, rgb(255,0,0,100), 20);
+      rectangle.Image("pin.jpg", 1.0f);
       rectangle.Draw(*renderer);
 
-      renderer->draw_image("pin.jpg", 250, 100, 0.5);
       /*
       circle.Draw(*renderer);
       triangle.Draw(*renderer);
