@@ -145,6 +145,8 @@ void run_window() {
       */
       rectangle.Shadow(10, 10, rgb(255,0,0,100), 20);
       rectangle.Draw(*renderer);
+
+      renderer->draw_image("pin.jpg", 250, 100, 0.5);
       /*
       circle.Draw(*renderer);
       triangle.Draw(*renderer);

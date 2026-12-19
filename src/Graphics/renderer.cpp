@@ -1,5 +1,7 @@
+#define STB_IMAGE_IMPLEMENTATION
 #include "renderer.h"
 #include "framebuffer.h"
+#include "stb_image.h"
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
@@ -8,6 +10,9 @@
 #include <cmath>
 #include <sys/types.h>
 #include <utility>
+#include <X11/Xlib.h>
+#include <X11/Xutil.h>
+#include <iostream>
 
 using namespace std;
 
@@ -70,8 +75,40 @@ void Renderer::draw_box_shadow(float shadowX, float shadowY, float width, float 
     }
 }
 
+void Renderer::draw_image(const char* filepath, int dstX, int dstY, float opacity) {
+  int imgW, imgH, channels;
+  unsigned char* data = stbi_load(filepath, &imgW, &imgH, &channels, 4);
+  if (!data) {
+    std::cerr << "Failed to load image: " << filepath << "\n";
+    return;
+  }
 
- //Clearing the screen
+  int startX = std::max(0, -dstX);
+  int startY = std::max(0, -dstY);
+  int endX   = std::min(imgW, target->width - dstX);
+  int endY   = std::min(imgH, target->height - dstY);
+
+  for (int y = startY; y < endY; ++y) {
+    for (int x = startX; x < endX; ++x) {
+      int idx = (y * imgW + x) * 4;
+      uint8_t r = data[idx + 0];
+      uint8_t g = data[idx + 1];
+      uint8_t b = data[idx + 2];
+      uint8_t a = data[idx + 3];
+
+      if (a == 0) continue; // Skip fully transparent PNG pixels
+
+      // Pack into your Renderer's 0xRRGGBBAA format
+      uint32_t color = (static_cast<uint32_t>(r) << 24) | (static_cast<uint32_t>(g) << 16) | (static_cast<uint32_t>(b) << 8)  | static_cast<uint32_t>(a);
+        draw_pixel(static_cast<float>(dstX + x), static_cast<float>(dstY + y), color, opacity);
+      }
+  }
+
+  stbi_image_free(data);
+}
+
+
+//Clearing the screen
 void Renderer::clear(uint32_t color) {
   for (int i = 0; i < target->width * target->height; i++) {
     target->pixels[i] = color;
@@ -140,9 +177,9 @@ void Renderer::draw_pixelAA(float x, float y, uint32_t color, float brightness) 
   uint8_t db = (old >> 8) & 0xFF;
   uint8_t da = old & 0xFF; // alpha
 
-  uint8_t r = static_cast<uint8_t>(round(sr * brightness + dr * inv));
-  uint8_t g = static_cast<uint8_t>(round(sg * brightness + dg * inv));
-  uint8_t b = static_cast<uint8_t>(round(sb * brightness + db * inv));
+  uint8_t r = static_cast<uint8_t>(round(sr * sa + dr * inv));
+  uint8_t g = static_cast<uint8_t>(round(sg * sa + dg * inv));
+  uint8_t b = static_cast<uint8_t>(round(sb * sa + db * inv));
   uint8_t a = static_cast<uint8_t>(round(255.0f * sa + da * inv));
 
   target->pixels[py * target->width + px] = (r << 24) | (g << 16) | (b << 8) | a;

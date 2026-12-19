@@ -25,4 +25,5 @@ private:
   void draw_line(float x0, float y0, float x1, float y1, uint32_t color); // simple line
   void draw_line(float x0, float y0, float x1, float y1, uint32_t color, float th); // thick line
   void draw_box_shadow(float sX, float sY, float w, float h, float r, uint32_t color, float blur);
+  void draw_image(const char* filepath, int dstX, int dstY, float opacity = 1.0f);
 };
