@@ -67,6 +67,10 @@ void Shape::RenderImage(Renderer& renderer) const {
   renderer.draw_image(image.pixels,image.w,image.h,dstX,dstY,dstW,dstH,image.opacity);
 }
 
+bool Rect::Contains(float x, float y) const {
+  return x >= this->x && x <= this->x + l && y >= this->y && y <= this->y + w;
+}
+
 void Rect::GetBounds(float& x, float& y, float& width, float& height) const {
   float minX = corners[0].x;
   float maxX = corners[0].x;

@@ -100,15 +100,15 @@ https://iquilezles.org/articles/distfunctions2d/
 ### Phase 3 — Advanced Rendering
 Estimated duration: 1 week
 
-- [ ] Implement alpha blending.
-- [ ] Implement transparency.
+- [x] Implement alpha blending.
+- [x] Implement transparency.
 - [x] Implement anti-aliasing.
 - [x] Implement configurable border radius.
 - [x] Implement border thickness.
 - [ ] Implement linear gradients.
 - [ ] Implement radial gradients.
-- [ ] Implement box shadows.
-- [ ] Implement image rendering.
+- [x] Implement box shadows.
+- [x] Implement image rendering.
 
 **Outcome:** A renderer capable of producing modern, visually polished interfaces.
 
