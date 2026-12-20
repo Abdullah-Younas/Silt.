@@ -62,7 +62,7 @@ private:
 
   void Load_Font(const char* filePath, int fontSize);
 
-  void Draw_text(char* text, vec2 pos, TextData textData);
+  void Draw_text(const char* text, vec2 pos, uint32_t color, float scale);
 
   void draw_pixel(float x, float y, uint32_t color, float brightness); // Simple pixel
   void draw_pixelAA(float x, float y, uint32_t color, float brightness); // Anti aliased pixel

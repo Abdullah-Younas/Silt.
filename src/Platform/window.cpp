@@ -77,7 +77,6 @@ void present_framebuffer() {
     XFlush(display);
 }
 
-
 //Birth of window detail
 void initialize_window() {
   // Initializing variable
@@ -90,18 +89,20 @@ void initialize_window() {
 
   // Creating Window
   window = XCreateSimpleWindow(display, RootWindow(display, screen), 0, 0, width, height, 0, BlackPixel(display, screen), BlackPixel(display, screen));
-
+  
   // X properties
   XStoreName(display, window, "Silt.");
   XSelectInput(display, window, ExposureMask | KeyPressMask);
   XMapWindow(display, window);
-
+  
   // Initializing the Pen that'll be used for drawing
   gc = XCreateGC(display, window, 0, NULL);
-
+  
   // Frame buffer
   framebuffer = new Framebuffer(width, height);
   renderer = new Renderer(framebuffer);
+
+  renderer->Load_Font("contrast.ttf",76);
 
   // Data in local mem
   image = XCreateImage(display, DefaultVisual(display, screen), DefaultDepth(display, screen), ZPixmap, 0, nullptr, width, height, 32, 0);
@@ -135,7 +136,6 @@ void run_window() {
       renderer->clear(BgColor);
 
       //Radius doesn't matter the rotation cancels the border radius and all
-      renderer->Load_Font("../../contrast.ttf", 9);
       Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 10, rgb(0,0,0,255));
       /*
       Triangle triangle(100, 100, 200, 200, 50, 250, rgb(0, 0, 255, 255), true);
@@ -146,6 +146,7 @@ void run_window() {
       rectangle.Shadow(10, 10, rgb(255,0,0,100), 20);
       rectangle.Image("pin.jpg");
       rectangle.Draw(*renderer);
+      renderer->Draw_text("Silt.", {300,400}, rgb(0,0,0,255), 1.0f);
 
       /*
       triangle.Draw(*renderer);

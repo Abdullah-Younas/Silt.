@@ -41,7 +41,7 @@ class Shape {
 
     void RenderShadow(Renderer& renderer) const;
     void RenderImage(Renderer& renderer) const;
-    virtual bool Contains(float x, float y) const = 0;
+    //virtual bool Contains(float x, float y) const = 0;
     virtual void GetBounds(float& x, float& y, float& width, float& height) const = 0;
     virtual Shape* Clone() const = 0; 
 
@@ -81,7 +81,7 @@ class Rect : public Shape {
     float th;
     float Rtl, Rtr, Rbl, Rbr;
     void GetBounds(float& x, float& y, float& width, float& height) const override;
-    bool Contains(float x, float y) const override;
+    //bool Contains(float x, float y) const override;
     Shape* Clone() const override { 
       return new Rect(*this);
     }
@@ -121,7 +121,7 @@ class Circle : public Shape {
 
   protected:
     void GetBounds(float& x, float& y, float& width, float& height) const override;
-    bool Contains(float x, float y) const override;
+    //bool Contains(float x, float y) const override;
     Shape* Clone() const override { return new Circle(*this); }
 
   public:
@@ -140,7 +140,7 @@ class Ellipse : public Shape {
 
   protected:
     void GetBounds(float& x, float& y, float& width, float& height) const override;
-    bool Contains(float x, float y) const override;
+    //bool Contains(float x, float y) const override;
     Shape* Clone() const override { return new Ellipse(*this); }
 
   public:
@@ -159,7 +159,7 @@ class Triangle : public Shape {
 
   protected:
     void GetBounds(float& x, float& y, float& width, float& height) const override;
-    bool Contains(float x, float y) const override;
+    //bool Contains(float x, float y) const override;
     Shape* Clone() const override { return new Triangle(*this); }
 
   public:
@@ -183,7 +183,7 @@ class Arc : public Shape {
 
   protected:
     void GetBounds(float& x, float& y, float& width, float& height) const override;
-    bool Contains(float x, float y) const override;
+    //bool Contains(float x, float y) const override;
     Shape* Clone() const override { return new Arc(*this); }
 
   public:

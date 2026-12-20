@@ -1,5 +1,6 @@
 #include <freetype/fttypes.h>
 #include <vector>
+#include <array>
 #define STB_IMAGE_IMPLEMENTATION
 #include "renderer.h"
 #include "framebuffer.h"
@@ -54,81 +55,181 @@ std::vector<uint8_t> TextureBuffer(
 
 int fontHeight = 0;
 
-void Renderer::Load_Font(const char* filePath, int fontSize){
-  FT_Library fontLib;
-  FT_Init_FreeType(&fontLib);
+void Renderer::Load_Font(const char* filePath, int fontSize) {
+  if (!filePath || fontSize <= 0) {
+      return;
+  }
 
-  FT_Face fontFace;
-  FT_New_Face(fontLib, filePath, 0, &fontFace);
-  FT_Set_Pixel_Sizes(fontFace, 0, fontSize);
+  FT_Library fontLib = nullptr;
 
-  int padding = 2;
-  int row = 0;
+  if (FT_Init_FreeType(&fontLib)) {
+      std::cerr << "Failed to initialize FreeType\n";
+      return;
+  }
+
+  FT_Face fontFace = nullptr;
+
+  if (FT_New_Face(fontLib, filePath, 0, &fontFace)) {
+      std::cerr << "Failed to load font: " << filePath << '\n';
+      FT_Done_FreeType(fontLib);
+      return;
+  }
+
+  if (FT_Set_Pixel_Sizes(fontFace, 0, fontSize)) {
+      std::cerr << "Failed to set font size\n";
+      FT_Done_Face(fontFace);
+      FT_Done_FreeType(fontLib);
+      return;
+  }
+
+  std::fill(TextureBuffer.begin(), TextureBuffer.end(), 0);
+  glyphs.fill({});
+  fontHeight = (fontFace->size->metrics.height + 32) >> 6;
+
+  const int padding = 2;
+
   int col = padding;
+  int row = padding;
+  int rowHeight = 0;
 
-  const int TextureWidth = 512;
-  char TextureBuffer[TextureWidth * TextureWidth];
-  for (FT_ULong glyphIdx = 32; glyphIdx < 127; ++glyphIdx){
-    FT_UInt glyphIndex = FT_Get_Char_Index(fontFace, glyphIdx);
-    FT_Load_Glyph(fontFace, glyphIndex, FT_LOAD_DEFAULT);
-    FT_Error error = FT_Render_Glyph(fontFace->glyph, FT_RENDER_MODE_NORMAL);
+  for (unsigned int c = 32; c < 127; ++c) {
 
-    if (col + fontFace->glyph->bitmap.width + padding >= 512){
-      col = padding;
-      row += fontSize;
+    FT_UInt glyphIndex = FT_Get_Char_Index(fontFace, c);
+
+    if (FT_Load_Glyph(fontFace, glyphIndex, FT_LOAD_DEFAULT)) {
+      continue;
     }
 
-    fontHeight = max((fontFace->size->metrics.ascender - fontFace->size->metrics.descender) >> 6, fontHeight);
+    if (FT_Render_Glyph(fontFace->glyph, FT_RENDER_MODE_NORMAL)) {
+      continue;
+    }
 
-    for (unsigned int y = 0; y < fontFace->glyph->bitmap.rows; ++y){
-      for (unsigned int x = 0; x < fontFace->glyph->bitmap.width; ++x){
-        TextureBuffer[(row + y) * TextureWidth + col + x] = fontFace->glyph->bitmap.buffer[y * fontFace->glyph->bitmap.width + x];
+    FT_GlyphSlot slot = fontFace->glyph;
+    FT_Bitmap& bitmap = slot->bitmap;
+
+    int width = static_cast<int>(bitmap.width);
+    int height = static_cast<int>(bitmap.rows);
+
+    // Start a new atlas row if necessary.
+    if (col + width + padding >= TextureWidth) {
+      col = padding;
+      row += rowHeight + padding;
+      rowHeight = 0;
+    }
+
+    // Make sure the glyph fits inside the atlas.
+    if (row + height + padding >= TextureHeight) {
+      std::cerr << "Font atlas is full\n";
+      break;
+    }
+
+    // Copy glyph bitmap into the atlas.
+    for (int y = 0; y < height; ++y) {
+      for (int x = 0; x < width; ++x) {
+
+        int sourceY = bitmap.pitch >= 0
+        ? y
+        : height - 1 - y;
+
+        uint8_t coverage = 0;
+
+        if (bitmap.pixel_mode == FT_PIXEL_MODE_GRAY) {
+          coverage = bitmap.buffer[
+            sourceY * std::abs(bitmap.pitch) + x
+          ];
+        }
+        else if (bitmap.pixel_mode == FT_PIXEL_MODE_MONO) {
+          uint8_t byte = bitmap.buffer[
+            sourceY * std::abs(bitmap.pitch) + x / 8
+          ];
+
+          coverage = (byte & (0x80 >> (x % 8))) ? 255 : 0;
+        }
+
+        TextureBuffer[
+          (row + y) * TextureWidth + col + x
+        ] = coverage;
       }
     }
 
-    Glyph* glyph = &glyphs[glyphIdx];
-    glyph->texCoords = {col, row};
-    glyph->size = {(int)fontFace->glyph->bitmap.width,(int)fontFace->glyph->bitmap.rows};
-    glyph->advance = {(float)(fontFace->glyph->advance.x >> 6), (float)(fontFace->glyph->advance.y >> 6)};
-    glyph->offset = {(float)fontFace->glyph->bitmap_left, (float)fontFace->glyph->bitmap_top}; //there was a comma here in the original vid
+    Glyph& glyph = glyphs[c];
 
-    col += fontFace->glyph->bitmap.width + padding;
+    glyph.texCoords = { col, row };
+    glyph.size = { width, height };
+
+    glyph.offset = {
+      static_cast<float>(slot->bitmap_left),
+      static_cast<float>(slot->bitmap_top)
+    };
+
+    glyph.advance = {
+      static_cast<float>(slot->advance.x) / 64.0f,
+      static_cast<float>(slot->advance.y) / 64.0f
+    };
+
+    col += width + padding;
+    rowHeight = std::max(rowHeight, height);
   }
 
   FT_Done_Face(fontFace);
   FT_Done_FreeType(fontLib);
-
-  unsigned int FontAliasID;
 }
 
-void Renderer::Draw_text(char* text, vec2 pos, TextData textData = {}){
-  if ((text != NULL) && (text[0] == '\n')) {
-    cout << "No text bro!!" << endl;
-  }
-  if(!text){
+void Renderer::Draw_text(const char* text, vec2 pos, uint32_t color, float scale){
+  if (!text || scale <= 0.0f || fontHeight <= 0) {
     return;
   }
 
-  vec2 origin = pos;
-  while (char c = *(text++)){
-    if(c == '\n'){
-      pos.y += fontHeight * textData.FontSize;
-      pos.x = origin.x;
+  // pos represents the text baseline.
+  float startX = pos.x;
+
+  while (*text) {
+    unsigned char c = static_cast<unsigned char>(*text++);
+
+    if (c == '\n') {
+      pos.x = startX;
+      pos.y += fontHeight * scale;
       continue;
     }
 
-    Glyph glyph = glyphs[c];
-    Transform transform = {};
-    transform.pos.x = pos.x + glyph.offset.x * textData.FontSize;
-    transform.pos.y = pos.y - glyph.offset.y * textData.FontSize;
-    transform.atlasOffset = glyph.texCoords;
-    transform.spriteSize = glyph.size;
-    transform.size = vec2(glyph.size) * textData.FontSize;
-    transform.renderOpts = textData.renOpts; //| RENDERING_OPTION_FONT
+    // Currently supporting printable ASCII.
+    if (c < 32 || c >= 127) {
+      continue;
+    }
 
-    //uiTransforms.add(transform);
+    const Glyph& glyph = glyphs[c];
 
-    pos.x += glyph.advance.x * textData.FontSize;
+    // Position of the glyph bitmap.
+    float glyphX = pos.x + glyph.offset.x * scale;
+    float glyphY = pos.y - glyph.offset.y * scale;
+
+    // Draw the glyph bitmap.
+    for (int y = 0; y < glyph.size.y; ++y) {
+      for (int x = 0; x < glyph.size.x; ++x) {
+
+        int atlasX = glyph.texCoords.x + x;
+        int atlasY = glyph.texCoords.y + y;
+
+        uint8_t coverage = TextureBuffer[
+          atlasY * TextureWidth + atlasX
+        ];
+
+        if (coverage == 0) {
+          continue;
+        }
+
+        float brightness = coverage / 255.0f;
+
+        draw_pixel(
+        glyphX + x * scale,
+        glyphY + y * scale,
+          color,
+          brightness
+        );
+      }
+    }
+    // Move to the next glyph.
+    pos.x += glyph.advance.x * scale;
   }
 }
 
