@@ -135,10 +135,11 @@ void run_window() {
       renderer->clear(BgColor);
 
       //Radius doesn't matter the rotation cancels the border radius and all
+      renderer->Load_Font("../../contrast.ttf", 9);
       Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 10, rgb(0,0,0,255));
       /*
       Triangle triangle(100, 100, 200, 200, 50, 250, rgb(0, 0, 255, 255), true);
-      Triangle enemy(100,250, 100, rgb(255,0,255,255), true);
+      Triangle enemy(100,250, 100, rgb(255,0,255, 255), true);
       Arc curve(100,200,100,-90,0,rgb(0,0,255,255), true);
       Ellipse moon(300,300,25,30,rgb(0,0,0,255), true);
       */

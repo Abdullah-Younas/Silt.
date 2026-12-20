@@ -1,3 +1,4 @@
+#include <freetype/fttypes.h>
 #include <vector>
 #define STB_IMAGE_IMPLEMENTATION
 #include "renderer.h"
@@ -9,24 +10,126 @@
 #include <cstring>
 #include "math.h"
 #include <cmath>
+#include <iostream>
 #include <sys/types.h>
 #include <utility>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
+#include <ft2build.h>
+#include FT_FREETYPE_H
 
 using namespace std;
 
 Renderer::Renderer(Framebuffer *framebuffer) { target = framebuffer; }
 
 //funcs maths
-float fPartOfNumber(float x)
-{
+float fPartOfNumber(float x){
   return x - floor(x);
 }
 
-float rfPartOfNumber(float x)
-{
+float rfPartOfNumber(float x){
   return 1.0f - fPartOfNumber(x);
+}
+
+int min(int a, int b){
+  return (a < b)? a : b;
+}
+
+int max(int a, int b){
+  return (a > b)? a : b;
+}
+
+struct Glyph{
+  vec2 offset;
+  vec2 advance;
+  ivec2 texCoords;
+  ivec2 size;
+};
+constexpr int TextureWidth = 512;
+constexpr int TextureHeight = 512;
+std::array<Glyph, 128> glyphs{};
+std::vector<uint8_t> TextureBuffer(
+  TextureWidth * TextureHeight, 0
+);
+
+int fontHeight = 0;
+
+void Renderer::Load_Font(const char* filePath, int fontSize){
+  FT_Library fontLib;
+  FT_Init_FreeType(&fontLib);
+
+  FT_Face fontFace;
+  FT_New_Face(fontLib, filePath, 0, &fontFace);
+  FT_Set_Pixel_Sizes(fontFace, 0, fontSize);
+
+  int padding = 2;
+  int row = 0;
+  int col = padding;
+
+  const int TextureWidth = 512;
+  char TextureBuffer[TextureWidth * TextureWidth];
+  for (FT_ULong glyphIdx = 32; glyphIdx < 127; ++glyphIdx){
+    FT_UInt glyphIndex = FT_Get_Char_Index(fontFace, glyphIdx);
+    FT_Load_Glyph(fontFace, glyphIndex, FT_LOAD_DEFAULT);
+    FT_Error error = FT_Render_Glyph(fontFace->glyph, FT_RENDER_MODE_NORMAL);
+
+    if (col + fontFace->glyph->bitmap.width + padding >= 512){
+      col = padding;
+      row += fontSize;
+    }
+
+    fontHeight = max((fontFace->size->metrics.ascender - fontFace->size->metrics.descender) >> 6, fontHeight);
+
+    for (unsigned int y = 0; y < fontFace->glyph->bitmap.rows; ++y){
+      for (unsigned int x = 0; x < fontFace->glyph->bitmap.width; ++x){
+        TextureBuffer[(row + y) * TextureWidth + col + x] = fontFace->glyph->bitmap.buffer[y * fontFace->glyph->bitmap.width + x];
+      }
+    }
+
+    Glyph* glyph = &glyphs[glyphIdx];
+    glyph->texCoords = {col, row};
+    glyph->size = {(int)fontFace->glyph->bitmap.width,(int)fontFace->glyph->bitmap.rows};
+    glyph->advance = {(float)(fontFace->glyph->advance.x >> 6), (float)(fontFace->glyph->advance.y >> 6)};
+    glyph->offset = {(float)fontFace->glyph->bitmap_left, (float)fontFace->glyph->bitmap_top}; //there was a comma here in the original vid
+
+    col += fontFace->glyph->bitmap.width + padding;
+  }
+
+  FT_Done_Face(fontFace);
+  FT_Done_FreeType(fontLib);
+
+  unsigned int FontAliasID;
+}
+
+void Renderer::Draw_text(char* text, vec2 pos, TextData textData = {}){
+  if ((text != NULL) && (text[0] == '\n')) {
+    cout << "No text bro!!" << endl;
+  }
+  if(!text){
+    return;
+  }
+
+  vec2 origin = pos;
+  while (char c = *(text++)){
+    if(c == '\n'){
+      pos.y += fontHeight * textData.FontSize;
+      pos.x = origin.x;
+      continue;
+    }
+
+    Glyph glyph = glyphs[c];
+    Transform transform = {};
+    transform.pos.x = pos.x + glyph.offset.x * textData.FontSize;
+    transform.pos.y = pos.y - glyph.offset.y * textData.FontSize;
+    transform.atlasOffset = glyph.texCoords;
+    transform.spriteSize = glyph.size;
+    transform.size = vec2(glyph.size) * textData.FontSize;
+    transform.renderOpts = textData.renOpts; //| RENDERING_OPTION_FONT
+
+    //uiTransforms.add(transform);
+
+    pos.x += glyph.advance.x * textData.FontSize;
+  }
 }
 
 // Helper falloff curve that copies Gaussian blur
