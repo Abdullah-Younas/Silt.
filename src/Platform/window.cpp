@@ -135,20 +135,18 @@ void run_window() {
       renderer->clear(BgColor);
 
       //Radius doesn't matter the rotation cancels the border radius and all
-      Rect rectangle(50, 50, 100, 200, rgb(255, 0, 0, 255), true, 10, rgb(0,0,0,255));
+      Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 10, rgb(0,0,0,255));
       /*
-      Circle circle(200, 200, 50, rgb(0, 255, 0, 255), true);
       Triangle triangle(100, 100, 200, 200, 50, 250, rgb(0, 0, 255, 255), true);
       Triangle enemy(100,250, 100, rgb(255,0,255,255), true);
       Arc curve(100,200,100,-90,0,rgb(0,0,255,255), true);
       Ellipse moon(300,300,25,30,rgb(0,0,0,255), true);
       */
       rectangle.Shadow(10, 10, rgb(255,0,0,100), 20);
-      rectangle.Image("pin.jpg", 1.0f);
+      rectangle.Image("pin.jpg");
       rectangle.Draw(*renderer);
 
       /*
-      circle.Draw(*renderer);
       triangle.Draw(*renderer);
       enemy.Draw(*renderer);
       curve.Draw(*renderer);

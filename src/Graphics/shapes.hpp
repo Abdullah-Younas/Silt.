@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <vector>
 
+using namespace std;
+
 class Renderer;
 
 struct Point {
@@ -17,23 +19,41 @@ struct ShadowData {
   float blur = 0.0f;
   float size = 1.0f;
 };
+struct ImageData{
+  const char* filepath = nullptr;
+  float opacity = 1.0f;
+  bool enabled = false;
+  float x = 0.0f;
+  float y = 0.0f;
+  float size = 1.0f;
+
+  int w = 0;
+  int h = 0;
+  vector<uint32_t> pixels;
+};
 
 class Shape {
   protected:
     uint32_t color = 0;
     uint32_t border_color = 0;
     ShadowData shadow;
+    ImageData image;
 
     void RenderShadow(Renderer& renderer) const;
+    void RenderImage(Renderer& renderer) const;
+    virtual void GetBounds(float& x, float& y, float& width, float& height) const = 0;
     virtual Shape* Clone() const = 0;
 
   public:
     virtual ~Shape() = default;
 
+    void Image(const char* filepath, float opacity = 1.0f, float x = 0.0f, float y = 0.0f, float size=1.0f);
+
     // Single Shadow function shared by ALL shapes
     void Shadow(float offset_x, float offset_y, uint32_t color, float blur, float size = 1.0f) {
       shadow = {true, offset_x, offset_y, color, blur, size};
     }
+
 
     virtual void Move(float dx, float dy) = 0;
     virtual void Scale(float size_in_floats) = 0;
@@ -45,6 +65,9 @@ class Shape {
         RenderShadow(renderer);
       }
       DrawRaw(renderer);
+      if (image.enabled){
+        RenderImage(renderer);
+      }
     }
 };
 
@@ -56,12 +79,7 @@ class Rect : public Shape {
     bool filled;
     float th;
     float Rtl, Rtr, Rbl, Rbr;
-
-    std::vector<uint32_t> image_pixels;
-    int imgW = 0;
-    int imgH = 0;
-    float img_opacity = 1.0f;
-
+    void GetBounds(float& x, float& y, float& width, float& height) const override;
     Shape* Clone() const override { 
       return new Rect(*this);
     }
@@ -80,9 +98,6 @@ class Rect : public Shape {
     void Move(float x, float y) override;
     void DrawRaw(Renderer& renderer) const override;
     ~Rect() override = default;
-    
-    void Image(const char* filepath, float opacity = 1.0f);
-    
 };
 
 class Square : public Rect {
@@ -103,6 +118,7 @@ class Circle : public Shape {
     bool has_border;
 
   protected:
+    void GetBounds(float& x, float& y, float& width, float& height) const override;
     Shape* Clone() const override { return new Circle(*this); }
 
   public:
@@ -120,6 +136,7 @@ class Ellipse : public Shape {
     bool filled;
 
   protected:
+    void GetBounds(float& x, float& y, float& width, float& height) const override;
     Shape* Clone() const override { return new Ellipse(*this); }
 
   public:
@@ -137,6 +154,7 @@ class Triangle : public Shape {
     bool has_border;
 
   protected:
+    void GetBounds(float& x, float& y, float& width, float& height) const override;
     Shape* Clone() const override { return new Triangle(*this); }
 
   public:
@@ -159,6 +177,7 @@ class Arc : public Shape {
     bool filled;
 
   protected:
+    void GetBounds(float& x, float& y, float& width, float& height) const override;
     Shape* Clone() const override { return new Arc(*this); }
 
   public:

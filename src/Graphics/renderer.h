@@ -2,7 +2,9 @@
 #include "framebuffer.h"
 #include <cmath>
 #include <cstdint>
+#include <vector>
 
+using namespace std;
 
 //RGB
 constexpr uint32_t rgb(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha) noexcept {
@@ -25,5 +27,5 @@ private:
   void draw_line(float x0, float y0, float x1, float y1, uint32_t color); // simple line
   void draw_line(float x0, float y0, float x1, float y1, uint32_t color, float th); // thick line
   void draw_box_shadow(float sX, float sY, float w, float h, float r, uint32_t color, float blur);
-  void draw_image(const char* filepath, int dstX, int dstY, float opacity = 1.0f);
+  void draw_image(const vector<uint32_t>& pixels, int imgW, int imgH, int dstX, int dstY, int dstW, int dstH,float opacity = 1.0f);
 };

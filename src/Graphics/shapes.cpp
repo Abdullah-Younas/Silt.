@@ -46,6 +46,121 @@ namespace {
   }
 }
 
+void Shape::RenderImage(Renderer& renderer) const {
+  if (!image.enabled || image.pixels.empty()){
+    return;
+  }
+
+  float shapeX, shapeY, shapeW, shapeH;
+  GetBounds(shapeX, shapeY, shapeW, shapeH);
+
+  int dstW = static_cast<int>(shapeW * image.size);
+  int dstH = static_cast<int>(shapeH * image.size);
+
+  if (dstW <= 0 || dstH <= 0) {
+    return;
+  }
+
+  int dstX = static_cast<int>(shapeX + image.x);
+  int dstY = static_cast<int>(shapeY + image.y);
+
+  renderer.draw_image(image.pixels,image.w,image.h,dstX,dstY,dstW,dstH,image.opacity);
+}
+
+void Rect::GetBounds(float& x, float& y, float& width, float& height) const {
+  float minX = corners[0].x;
+  float maxX = corners[0].x;
+  float minY = corners[0].y;
+  float maxY = corners[0].y;
+
+  for (int i = 1; i < 4; i++) {
+    minX = min(minX, corners[i].x);
+    maxX = max(maxX, corners[i].x);
+    minY = min(minY, corners[i].y);
+    maxY = max(maxY, corners[i].y);
+  }
+
+  x = minX;
+  y = minY;
+  width = maxX - minX;
+  height = maxY - minY;
+}
+
+void Circle::GetBounds(float& x, float& y, float& width, float& height) const {
+  float radius = abs(r);
+  x = center.x - radius;
+  y = center.y - radius;
+  width = radius * 2.0f;
+  height = radius * 2.0f;
+}
+
+void Ellipse::GetBounds(float& x, float& y, float& width, float& height) const {
+  x = center.x - abs(a);
+  y = center.y - abs(b);
+  width = abs(a) * 2.0f;
+  height = abs(b) * 2.0f;
+}
+
+void Triangle::GetBounds(float& x, float& y, float& width, float& height) const {
+  float minX = points[0].x;
+  float maxX = points[0].x;
+  float minY = points[0].y;
+  float maxY = points[0].y;
+
+  for (int i = 1; i < 3; i++) {
+    minX = min(minX, points[i].x);
+    maxX = max(maxX, points[i].x);
+    minY = min(minY, points[i].y);
+    maxY = max(maxY, points[i].y);
+  }
+
+  x = minX;
+  y = minY;
+  width = maxX - minX;
+  height = maxY - minY;
+}
+
+void Arc::GetBounds(float& x, float& y, float& width, float& height) const {
+  float r = abs(radius);
+  x = center.x - r;
+  y = center.y - r;
+  width = r * 2.0f;
+  height = r * 2.0f;
+}
+
+void Shape::Image(const char* filepath, float opacity, float x, float y, float size){
+  image.filepath = filepath;
+  image.opacity = opacity;
+  image.enabled = true;
+  image.x = x;
+  image.y = y;
+  image.size = size;
+
+  int channels;
+
+  unsigned char* data = stbi_load(filepath, &image.w, &image.h, &channels, 4);
+
+  if (!data) {
+    std::cerr << "Failed to load image: " << filepath << "\n";
+    image.w = image.h = 0;
+    image.pixels.clear();
+    image.enabled = false;
+    return;
+  }
+
+  image.pixels.resize(image.w * image.h);
+
+  for (int i = 0; i < image.w * image.h; i++){
+    uint8_t r = data[i * 4];
+    uint8_t g = data[i * 4 + 1];
+    uint8_t b = data[i * 4 + 2];
+    uint8_t a = data[i * 4 + 3];
+    image.pixels[i] = (static_cast<uint32_t>(r) << 24) | (static_cast<uint32_t>(g) << 16) | (static_cast<uint32_t>(b) << 8)  | static_cast<uint32_t>(a);
+  }
+
+  stbi_image_free(data);
+}
+
 void Shape::RenderShadow(Renderer& renderer) const {
   int width = renderer.get_width();
   int height = renderer.get_height();
@@ -93,7 +208,6 @@ void Shape::RenderShadow(Renderer& renderer) const {
     }
   }
 }
-
 
 namespace {
 
@@ -349,33 +463,6 @@ void Rect::Scale(float ws, float ls) {
   }
 }
 
-void Rect::Image(const char* filepath, float opacity) {
-  int channels;
-  unsigned char* data = stbi_load(filepath, &imgW, &imgH, &channels, 4);
-  if (!data) {
-    std::cerr << "Failed to load image: " << filepath << "\n";
-    imgW = imgH = 0;
-    image_pixels.clear();
-    return;
-  }
-
-  img_opacity = opacity;
-  image_pixels.resize(imgW * imgH);
-
-  // Pre-pack pixels into 0xRRGGBBAA once on load
-  for (int i = 0; i < imgW * imgH; ++i) {
-    uint8_t r = data[i * 4 + 0];
-    uint8_t g = data[i * 4 + 1];
-    uint8_t b = data[i * 4 + 2];
-    uint8_t a = data[i * 4 + 3];
-    image_pixels[i] = (static_cast<uint32_t>(r) << 24) | (static_cast<uint32_t>(g) << 16) | (static_cast<uint32_t>(b) << 8)  | static_cast<uint32_t>(a);
-  }
-
-  stbi_image_free(data);
-}
-
-
-
 void Rect::Move(float xnew, float ynew){
   x += xnew;
   y += ynew;
@@ -392,35 +479,6 @@ void Rect::DrawRaw(Renderer& renderer) const {
   bool rotated = false;
   if (corners[0].y != corners[1].y || corners[1].x != corners[2].x || corners[2].y != corners[3].y || corners[3].x != corners[0].x) {
     rotated = true;
-  }
-
-
-  if (!image_pixels.empty() && imgW > 0 && imgH > 0 && l > 0 && w > 0) {
-    int screenW = renderer.get_width();
-    int screenH = renderer.get_height();
-
-    int startX = std::max(0, static_cast<int>(std::ceil(x)));
-    int startY = std::max(0, static_cast<int>(std::ceil(y)));
-    int endX   = std::min(screenW, static_cast<int>(std::floor(x + l)));
-    int endY   = std::min(screenH, static_cast<int>(std::floor(y + w)));
-
-    for (int py = startY; py < endY; ++py) {
-      int srcY = static_cast<int>(((py - y) / w) * imgH);
-      srcY = std::clamp(srcY, 0, imgH - 1);
-
-      for (int px = startX; px < endX; ++px) {
-        int srcX = static_cast<int>(((px - x) / l) * imgW);
-        srcX = std::clamp(srcX, 0, imgW - 1);
-
-        uint32_t pixel = image_pixels[srcY * imgW + srcX];
-        uint8_t a = pixel & 0xFF;
-        if (a == 0) continue;
-
-        float finalAlpha = (a / 255.0f) * img_opacity;
-        renderer.draw_pixel(px, py, pixel, finalAlpha);
-      }
-    }
-    return; // Skip solid color fill if rendering an image
   }
 
   if (!rotated && (Rtl != 0 || Rtr != 0 || Rbl != 0 || Rbr != 0)) {

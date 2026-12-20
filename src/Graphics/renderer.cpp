@@ -1,3 +1,4 @@
+#include <vector>
 #define STB_IMAGE_IMPLEMENTATION
 #include "renderer.h"
 #include "framebuffer.h"
@@ -12,7 +13,6 @@
 #include <utility>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
-#include <iostream>
 
 using namespace std;
 
@@ -75,38 +75,19 @@ void Renderer::draw_box_shadow(float shadowX, float shadowY, float width, float 
     }
 }
 
-void Renderer::draw_image(const char* filepath, int dstX, int dstY, float opacity) {
-  int imgW, imgH, channels;
-  unsigned char* data = stbi_load(filepath, &imgW, &imgH, &channels, 4);
-  if (!data) {
-    std::cerr << "Failed to load image: " << filepath << "\n";
+void Renderer::draw_image(const vector<uint32_t>& pixels,int imgW, int imgH, int dstX, int dstY, int dstW, int dstH, float opacity) {
+  if (imgW <= 0 || imgH <= 0 || dstW <= 0 || dstH <= 0){
     return;
   }
-
-  int startX = std::max(0, -dstX);
-  int startY = std::max(0, -dstY);
-  int endX   = std::min(imgW, target->width - dstX);
-  int endY   = std::min(imgH, target->height - dstY);
-
-  for (int y = startY; y < endY; ++y) {
-    for (int x = startX; x < endX; ++x) {
-      int idx = (y * imgW + x) * 4;
-      uint8_t r = data[idx + 0];
-      uint8_t g = data[idx + 1];
-      uint8_t b = data[idx + 2];
-      uint8_t a = data[idx + 3];
-
-      if (a == 0) continue; // Skip fully transparent PNG pixels
-
-      // Pack into your Renderer's 0xRRGGBBAA format
-      uint32_t color = (static_cast<uint32_t>(r) << 24) | (static_cast<uint32_t>(g) << 16) | (static_cast<uint32_t>(b) << 8)  | static_cast<uint32_t>(a);
-        draw_pixel(static_cast<float>(dstX + x), static_cast<float>(dstY + y), color, opacity);
-      }
+  for (int y = 0; y < dstH; y++) {
+    for (int x = 0; x < dstW; x++) {
+      int srcX = x * imgW / dstW;
+      int srcY = y * imgH / dstH;
+      uint32_t pixel = pixels[srcY * imgW + srcX];
+      draw_pixel(dstX + x, dstY + y, pixel, opacity);
+    }
   }
-
-  stbi_image_free(data);
 }
-
 
 //Clearing the screen
 void Renderer::clear(uint32_t color) {
