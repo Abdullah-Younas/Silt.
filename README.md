@@ -126,13 +126,13 @@ https://agg.sourceforge.net/antigrain.com/
 ### Phase 4 — Text Rendering
 Estimated duration: 2 weeks
 
-- [ ] Understand font formats.
-- [ ] Understand glyphs and font metrics.
-- [ ] Integrate FreeType.
-- [ ] Load TTF and OTF fonts.
-- [ ] Render individual characters.
-- [ ] Render strings.
-- [ ] Implement font sizes.
+- [x] Understand font formats.
+- [x] Understand glyphs and font metrics.
+- [x] Integrate FreeType.
+- [x] Load TTF and OTF fonts.
+- [x] Render individual characters.
+- [x] Render strings.
+- [x] Implement font sizes.
 - [ ] Implement text alignment.
 - [ ] Implement glyph caching.
 - [ ] Implement text wrapping.
