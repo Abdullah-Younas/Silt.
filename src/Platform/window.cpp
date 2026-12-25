@@ -136,7 +136,7 @@ void run_window() {
       renderer->clear(BgColor);
 
       //Radius doesn't matter the rotation cancels the border radius and all
-      Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 10, rgb(0,0,0,255));
+      Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 10, rgb(0,0,0,255), false);
       /*
       Triangle triangle(100, 100, 200, 200, 50, 250, rgb(0, 0, 255, 255), true);
       Triangle enemy(100,250, 100, rgb(255,0,255, 255), true);

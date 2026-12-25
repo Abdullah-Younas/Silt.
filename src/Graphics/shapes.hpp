@@ -87,12 +87,12 @@ class Rect : public Shape {
     }
 
   public:
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled);
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float th, uint32_t border_color);
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius);
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, float th, uint32_t border_color);
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr);
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, bool text);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float th, uint32_t border_color, bool text);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, bool text);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, float th, uint32_t border_color, bool text);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, bool text);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color, bool text);
 
     void Rotate(float angle_in_degrees);
     void Scale(float size_in_floats) override;

@@ -390,7 +390,7 @@ void DrawTriangle(Renderer& renderer, float x0, float y0, float x1, float y1, fl
 
 }
 
-Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled) {
+Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, bool text) {
   this->x = x;
   this->y = y;
   this->w = w;
@@ -407,28 +407,28 @@ Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled) {
   center = {x + l / 2.0f, y + w / 2.0f};
 }
 
-Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float th, uint32_t border_color) : Rect(x, y, w, l, color, filled) {
+Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float th, uint32_t border_color, bool text) : Rect(x, y, w, l, color, filled, text) {
   this->th = th;
   this->border_color = border_color;
 }
 
-Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius) : Rect(x, y, w, l, color, filled) {
+Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, bool text) : Rect(x, y, w, l, color, filled, text) {
   Rtl = Rtr = Rbl = Rbr = radius;
 }
 
-Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, float th, uint32_t border_color) : Rect(x, y, w, l, color, filled, radius) {
+Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, float th, uint32_t border_color, bool text) : Rect(x, y, w, l, color, filled, radius, text) {
   this->th = th;
   this->border_color = border_color;
 }
 
-Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr) : Rect(x, y, w, l, color, filled) {
+Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, bool text) : Rect(x, y, w, l, color, filled, text) {
   this->Rtl = Rtl;
   this->Rtr = Rtr;
   this->Rbl = Rbl;
   this->Rbr = Rbr;
 }
 
-Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color) : Rect(x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr) {
+Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color, bool text) : Rect(x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr, text) {
   this->th = th;
   this->border_color = border_color;
 }
@@ -572,8 +572,8 @@ void Rect::DrawRaw(Renderer& renderer) const {
   }
 }
 
-Square::Square(float x, float y, float size, uint32_t color, bool filled) : Rect(x, y, size, size, color, filled) {}
-Square::Square(float x, float y, float size, uint32_t color, bool filled, float th, uint32_t border_color) : Rect(x, y, size, size, color, filled, th, border_color) {}
+Square::Square(float x, float y, float size, uint32_t color, bool filled) : Rect(x, y, size, size, color, filled, false) {}
+Square::Square(float x, float y, float size, uint32_t color, bool filled, float th, uint32_t border_color) : Rect(x, y, size, size, color, filled, th, border_color, false) {}
 
 Circle::Circle(float xm, float ym, float r, uint32_t color, bool filled) {
   center = {xm, ym};
