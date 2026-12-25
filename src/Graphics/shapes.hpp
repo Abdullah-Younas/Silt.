@@ -7,6 +7,50 @@ using namespace std;
 
 class Renderer;
 
+//RGB
+constexpr uint32_t rgb(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha) noexcept {
+  return (static_cast<uint32_t>(red) << 24) | (static_cast<uint32_t>(green) << 16) | (static_cast<uint32_t>(blue) << 8) | static_cast<uint32_t>(alpha);
+}
+
+struct ivec2 {
+  int x = 0;
+  int y = 0;
+};
+
+struct vec2 {
+  float x = 0.0f;
+  float y = 0.0f;
+
+  vec2() = default;
+  vec2(float x, float y) : x(x), y(y) {}
+
+  vec2(const ivec2& v) : x(static_cast<float>(v.x)), y(static_cast<float>(v.y)) {}
+
+  vec2 operator*(float scalar) const {
+    return { x * scalar, y * scalar };
+  }
+};
+
+struct Transform{
+  vec2 pos;
+  vec2 size;
+  ivec2 atlasOffset;
+  ivec2 spriteSize;
+  int renderOpts;
+  float layer;
+};
+
+struct DrawData{
+  uint32_t mat = rgb(255, 255, 255, 255);
+  int renOpts;
+};
+
+struct TextData{
+  uint32_t mat = rgb(255, 255, 255, 255);
+  float FontSize = 1.0f;
+  int renOpts;
+};
+
 struct Point {
   float x, y;
 };
@@ -87,13 +131,14 @@ class Rect : public Shape {
     }
 
   public:
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled, bool text);
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float th, uint32_t border_color, bool text);
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, bool text);
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, float th, uint32_t border_color, bool text);
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, bool text);
-    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color, bool text);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float th, uint32_t border_color);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, float th, uint32_t border_color);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr);
+    Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color);
 
+    void AddText(const char* text, vec2 pos, uint32_t color, float scale, Renderer& renderer);
     void Rotate(float angle_in_degrees);
     void Scale(float size_in_floats) override;
     void Scale(float w, float l);

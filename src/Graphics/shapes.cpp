@@ -12,6 +12,9 @@
 #include "math.h"
 #include <cmath>
 #include <iostream>
+#include <ft2build.h>
+#include <array>
+#include FT_FREETYPE_H
 #define degree_one 0.017453292
 
 using namespace std;
@@ -72,6 +75,199 @@ bool Rect::Contains(float x, float y) const {
   return x >= this->x && x <= this->x + l && y >= this->y && y <= this->y + w;
 }
 */
+
+struct Glyph{
+  vec2 offset;
+  vec2 advance;
+  ivec2 texCoords;
+  ivec2 size;
+};
+constexpr int TextureWidth = 512;
+constexpr int TextureHeight = 512;
+std::array<Glyph, 128> glyphs{};
+std::vector<uint8_t> TextureBuffer(
+  TextureWidth * TextureHeight, 0
+);
+
+int fontHeight = 0;
+
+void Renderer::Load_Font(const char* filePath, int fontSize) {
+  if (!filePath || fontSize <= 0) {
+      return;
+  }
+
+  FT_Library fontLib = nullptr;
+
+  if (FT_Init_FreeType(&fontLib)) {
+      std::cerr << "Failed to initialize FreeType\n";
+      return;
+  }
+
+  FT_Face fontFace = nullptr;
+
+  if (FT_New_Face(fontLib, filePath, 0, &fontFace)) {
+      std::cerr << "Failed to load font: " << filePath << '\n';
+      FT_Done_FreeType(fontLib);
+      return;
+  }
+
+  if (FT_Set_Pixel_Sizes(fontFace, 0, fontSize)) {
+      std::cerr << "Failed to set font size\n";
+      FT_Done_Face(fontFace);
+      FT_Done_FreeType(fontLib);
+      return;
+  }
+
+  std::fill(TextureBuffer.begin(), TextureBuffer.end(), 0);
+  glyphs.fill({});
+  fontHeight = (fontFace->size->metrics.height + 32) >> 6;
+
+  const int padding = 2;
+
+  int col = padding;
+  int row = padding;
+  int rowHeight = 0;
+
+  for (unsigned int c = 32; c < 127; ++c) {
+
+    FT_UInt glyphIndex = FT_Get_Char_Index(fontFace, c);
+
+    if (FT_Load_Glyph(fontFace, glyphIndex, FT_LOAD_DEFAULT)) {
+      continue;
+    }
+
+    if (FT_Render_Glyph(fontFace->glyph, FT_RENDER_MODE_NORMAL)) {
+      continue;
+    }
+
+    FT_GlyphSlot slot = fontFace->glyph;
+    FT_Bitmap& bitmap = slot->bitmap;
+
+    int width = static_cast<int>(bitmap.width);
+    int height = static_cast<int>(bitmap.rows);
+
+    // Start a new atlas row if necessary.
+    if (col + width + padding >= TextureWidth) {
+      col = padding;
+      row += rowHeight + padding;
+      rowHeight = 0;
+    }
+
+    // Make sure the glyph fits inside the atlas.
+    if (row + height + padding >= TextureHeight) {
+      std::cerr << "Font atlas is full\n";
+      break;
+    }
+
+    // Copy glyph bitmap into the atlas.
+    for (int y = 0; y < height; ++y) {
+      for (int x = 0; x < width; ++x) {
+
+        int sourceY = bitmap.pitch >= 0
+        ? y
+        : height - 1 - y;
+
+        uint8_t coverage = 0;
+
+        if (bitmap.pixel_mode == FT_PIXEL_MODE_GRAY) {
+          coverage = bitmap.buffer[
+            sourceY * std::abs(bitmap.pitch) + x
+          ];
+        }
+        else if (bitmap.pixel_mode == FT_PIXEL_MODE_MONO) {
+          uint8_t byte = bitmap.buffer[
+            sourceY * std::abs(bitmap.pitch) + x / 8
+          ];
+
+          coverage = (byte & (0x80 >> (x % 8))) ? 255 : 0;
+        }
+
+        TextureBuffer[
+          (row + y) * TextureWidth + col + x
+        ] = coverage;
+      }
+    }
+
+    Glyph& glyph = glyphs[c];
+
+    glyph.texCoords = { col, row };
+    glyph.size = { width, height };
+
+    glyph.offset = {
+      static_cast<float>(slot->bitmap_left),
+      static_cast<float>(slot->bitmap_top)
+    };
+
+    glyph.advance = {
+      static_cast<float>(slot->advance.x) / 64.0f,
+      static_cast<float>(slot->advance.y) / 64.0f
+    };
+
+    col += width + padding;
+    rowHeight = std::max(rowHeight, height);
+  }
+
+  FT_Done_Face(fontFace);
+  FT_Done_FreeType(fontLib);
+}
+
+void Rect::AddText(const char* text, vec2 pos, uint32_t color, float scale, Renderer& renderer){
+  if (!text || scale <= 0.0f || fontHeight <= 0) {
+    return;
+  }
+
+  // pos represents the text baseline.
+  float startX = pos.x;
+
+  while (*text) {
+    unsigned char c = static_cast<unsigned char>(*text++);
+
+    if (c == '\n') {
+      pos.x = startX;
+      pos.y += fontHeight * scale;
+      continue;
+    }
+
+    // Currently supporting printable ASCII.
+    if (c < 32 || c >= 127) {
+      continue;
+    }
+
+    const Glyph& glyph = glyphs[c];
+
+    // Position of the glyph bitmap.
+    float glyphX = pos.x + glyph.offset.x * scale;
+    float glyphY = pos.y - glyph.offset.y * scale;
+
+    // Draw the glyph bitmap.
+    for (int y = 0; y < glyph.size.y; ++y) {
+      for (int x = 0; x < glyph.size.x; ++x) {
+
+        int atlasX = glyph.texCoords.x + x;
+        int atlasY = glyph.texCoords.y + y;
+
+        uint8_t coverage = TextureBuffer[
+          atlasY * TextureWidth + atlasX
+        ];
+
+        if (coverage == 0) {
+          continue;
+        }
+
+        float brightness = coverage / 255.0f;
+
+        renderer.draw_pixel(
+        glyphX + x * scale,
+        glyphY + y * scale,
+          color,
+          brightness
+        );
+      }
+    }
+    // Move to the next glyph.
+    pos.x += glyph.advance.x * scale;
+  }
+}
 
 void Rect::GetBounds(float& x, float& y, float& width, float& height) const {
   float minX = corners[0].x;
@@ -390,7 +586,7 @@ void DrawTriangle(Renderer& renderer, float x0, float y0, float x1, float y1, fl
 
 }
 
-Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, bool text) {
+Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled) {
   this->x = x;
   this->y = y;
   this->w = w;
@@ -407,28 +603,28 @@ Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, bool
   center = {x + l / 2.0f, y + w / 2.0f};
 }
 
-Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float th, uint32_t border_color, bool text) : Rect(x, y, w, l, color, filled, text) {
+Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float th, uint32_t border_color) : Rect(x, y, w, l, color, filled) {
   this->th = th;
   this->border_color = border_color;
 }
 
-Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, bool text) : Rect(x, y, w, l, color, filled, text) {
+Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius) : Rect(x, y, w, l, color, filled) {
   Rtl = Rtr = Rbl = Rbr = radius;
 }
 
-Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, float th, uint32_t border_color, bool text) : Rect(x, y, w, l, color, filled, radius, text) {
+Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float radius, float th, uint32_t border_color) : Rect(x, y, w, l, color, filled, radius) {
   this->th = th;
   this->border_color = border_color;
 }
 
-Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, bool text) : Rect(x, y, w, l, color, filled, text) {
+Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr) : Rect(x, y, w, l, color, filled) {
   this->Rtl = Rtl;
   this->Rtr = Rtr;
   this->Rbl = Rbl;
   this->Rbr = Rbr;
 }
 
-Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color, bool text) : Rect(x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr, text) {
+Rect::Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color) : Rect(x, y, w, l, color, filled, Rtl, Rtr, Rbl, Rbr) {
   this->th = th;
   this->border_color = border_color;
 }

@@ -146,7 +146,8 @@ void run_window() {
       rectangle.Shadow(10, 10, rgb(255,0,0,100), 20);
       rectangle.Image("pin.jpg");
       rectangle.Draw(*renderer);
-      renderer->Draw_text("Silt.", {300,400}, rgb(0,0,0,255), 1.0f);
+      rectangle.AddText("Silt.", {300, 400}, rgb(0,0,0,255), 1.0f, *renderer);
+      //renderer->Draw_text("Silt.", {300,400}, rgb(0,0,0,255), 1.0f);
 
       /*
       triangle.Draw(*renderer);
