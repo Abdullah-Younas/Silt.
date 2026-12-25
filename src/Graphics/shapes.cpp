@@ -82,8 +82,8 @@ struct Glyph{
   ivec2 texCoords;
   ivec2 size;
 };
-constexpr int TextureWidth = 512;
-constexpr int TextureHeight = 512;
+constexpr int TextureWidth = 1024;
+constexpr int TextureHeight = 1024;
 std::array<Glyph, 128> glyphs{};
 std::vector<uint8_t> TextureBuffer(
   TextureWidth * TextureHeight, 0
@@ -211,12 +211,32 @@ void Renderer::Load_Font(const char* filePath, int fontSize) {
   FT_Done_FreeType(fontLib);
 }
 
-void Rect::AddText(const char* text, vec2 pos, uint32_t color, float scale, Renderer& renderer){
+
+void Shape::Text(Renderer& renderer, const char* text, uint32_t color, float scale){
   if (!text || scale <= 0.0f || fontHeight <= 0) {
-    return;
+      return;
   }
 
-  // pos represents the text baseline.
+  float x, y, width, height;
+  GetBounds(x, y, width, height);
+
+  float textWidth = 0.0f;
+
+  for (const char* c = text; *c; c++) {
+      unsigned char ch = static_cast<unsigned char>(*c);
+
+      if (ch >= 32 && ch < 127) {
+          textWidth += glyphs[ch].advance.x * scale;
+      }
+  }
+
+  float textHeight = fontHeight * scale;
+
+  vec2 pos(
+      x + (width - textWidth) / 2.0f,
+      y + (height - textHeight) / 2.0f + fontHeight * scale
+  );
+
   float startX = pos.x;
 
   while (*text) {
@@ -240,34 +260,28 @@ void Rect::AddText(const char* text, vec2 pos, uint32_t color, float scale, Rend
     float glyphY = pos.y - glyph.offset.y * scale;
 
     // Draw the glyph bitmap.
-    for (int y = 0; y < glyph.size.y; ++y) {
-      for (int x = 0; x < glyph.size.x; ++x) {
+    int scaledWidth = max(1, static_cast<int>(round(glyph.size.x * scale)));
+    int scaledHeight = max(1, static_cast<int>(round(glyph.size.y * scale)));
 
-        int atlasX = glyph.texCoords.x + x;
-        int atlasY = glyph.texCoords.y + y;
+    for (int y = 0; y < scaledHeight; ++y) {
+      for (int x = 0; x < scaledWidth; ++x) {
+        int sourceX = min(glyph.size.x - 1, static_cast<int>(x / scale));
+        int sourceY = min(glyph.size.y - 1, static_cast<int>(y / scale));
 
-        uint8_t coverage = TextureBuffer[
-          atlasY * TextureWidth + atlasX
-        ];
+        int atlasX = glyph.texCoords.x + sourceX;
+        int atlasY = glyph.texCoords.y + sourceY;
 
-        if (coverage == 0) {
-          continue;
-        }
+        uint8_t coverage = TextureBuffer[atlasY * TextureWidth + atlasX];
 
-        float brightness = coverage / 255.0f;
+        if (coverage == 0) continue;
 
-        renderer.draw_pixel(
-        glyphX + x * scale,
-        glyphY + y * scale,
-          color,
-          brightness
-        );
+        renderer.draw_pixel( round(glyphX + x), round(glyphY + y), color, coverage / 255.0f);
       }
     }
     // Move to the next glyph.
     pos.x += glyph.advance.x * scale;
   }
-}
+} 
 
 void Rect::GetBounds(float& x, float& y, float& width, float& height) const {
   float minX = corners[0].x;

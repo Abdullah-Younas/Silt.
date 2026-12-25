@@ -102,7 +102,7 @@ void initialize_window() {
   framebuffer = new Framebuffer(width, height);
   renderer = new Renderer(framebuffer);
 
-  renderer->Load_Font("contrast.ttf",76);
+  renderer->Load_Font("Jersey15-Regular.ttf",76);
 
   // Data in local mem
   image = XCreateImage(display, DefaultVisual(display, screen), DefaultDepth(display, screen), ZPixmap, 0, nullptr, width, height, 32, 0);
@@ -137,19 +137,21 @@ void run_window() {
 
       //Radius doesn't matter the rotation cancels the border radius and all
       Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 10, rgb(0,0,0,255), false);
+      Triangle enemy(100,250, 100, rgb(255,0,255, 255), true);
       /*
       Triangle triangle(100, 100, 200, 200, 50, 250, rgb(0, 0, 255, 255), true);
-      Triangle enemy(100,250, 100, rgb(255,0,255, 255), true);
       Arc curve(100,200,100,-90,0,rgb(0,0,255,255), true);
       Ellipse moon(300,300,25,30,rgb(0,0,0,255), true);
       */
       rectangle.Shadow(10, 10, rgb(255,0,0,100), 20);
       rectangle.Image("pin.jpg");
       rectangle.Draw(*renderer);
-      rectangle.AddText("Silt.", {300, 400}, rgb(0,0,0,255), 1.0f, *renderer);
+      rectangle.Text(*renderer, "Silt.", rgb(255,255,255,255), 1.0f);
+      enemy.Draw(*renderer);
+      enemy.Text(*renderer, "Hello World its me Enemy", rgb(0,0,0,255), 0.4f);
       //renderer->Draw_text("Silt.", {300,400}, rgb(0,0,0,255), 1.0f);
 
-      /*
+      /*s
       triangle.Draw(*renderer);
       enemy.Draw(*renderer);
       curve.Draw(*renderer);

@@ -114,6 +114,8 @@ class Shape {
         RenderImage(renderer);
       }
     }
+
+    void Text(Renderer& renderer, const char* text, uint32_t color, float scale);
 };
 
 class Rect : public Shape {
@@ -138,7 +140,6 @@ class Rect : public Shape {
     Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr);
     Rect(float x, float y, float w, float l, uint32_t color, bool filled, float Rtl, float Rtr, float Rbl, float Rbr, float th, uint32_t border_color);
 
-    void AddText(const char* text, vec2 pos, uint32_t color, float scale, Renderer& renderer);
     void Rotate(float angle_in_degrees);
     void Scale(float size_in_floats) override;
     void Scale(float w, float l);
