@@ -56,6 +56,7 @@ void Shape::RenderImage(Renderer& renderer) const {
 
   float shapeX, shapeY, shapeW, shapeH;
   GetBounds(shapeX, shapeY, shapeW, shapeH);
+  Contains(shapeX, shapeY);
 
   int dstW = static_cast<int>(shapeW * image.size);
   int dstH = static_cast<int>(shapeH * image.size);
@@ -64,6 +65,7 @@ void Shape::RenderImage(Renderer& renderer) const {
     return;
   }
 
+  
   int dstX = static_cast<int>(shapeX + image.x);
   int dstY = static_cast<int>(shapeY + image.y);
 
@@ -219,6 +221,7 @@ void Shape::Text(Renderer& renderer, const char* text, uint32_t color, float sca
 
   float x, y, width, height;
   GetBounds(x, y, width, height);
+  Contains(x, y);
 
   float textWidth = 0.0f;
 
@@ -301,6 +304,23 @@ void Rect::GetBounds(float& x, float& y, float& width, float& height) const {
   width = maxX - minX;
   height = maxY - minY;
 }
+bool Rect::Contains(float px, float py) const {
+  bool inside = false;
+
+  for (int i = 0, j = 3; i < 4; j = i++) {
+    float xi = corners[i].x;
+    float yi = corners[i].y;
+    float xj = corners[j].x;
+    float yj = corners[j].y;
+
+    if ((yi > py) != (yj > py) &&
+      px < (xj - xi) * (py - yi) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+
+  return inside;
+}
 
 void Circle::GetBounds(float& x, float& y, float& width, float& height) const {
   float radius = abs(r);
@@ -309,12 +329,34 @@ void Circle::GetBounds(float& x, float& y, float& width, float& height) const {
   width = radius * 2.0f;
   height = radius * 2.0f;
 }
+bool Circle::Contains(float px, float py) const {
+  float dx = px - center.x;
+  float dy = py - center.y;
+
+  float radius = abs(r);
+
+  return (dx * dx + dy * dy) <= (radius * radius);
+  //Circle: check \((x-c_x)^2 + (y-c_y)^2 \leq r^2\).
+}
 
 void Ellipse::GetBounds(float& x, float& y, float& width, float& height) const {
   x = center.x - abs(a);
   y = center.y - abs(b);
   width = abs(a) * 2.0f;
   height = abs(b) * 2.0f;
+}
+bool Ellipse::Contains(float px, float py) const {
+  float rx = abs(a);
+  float ry = abs(b);
+
+  if (rx == 0.0f || ry == 0.0f) {
+    return false;
+  }
+
+  float dx = (px - center.x) / rx;
+  float dy = (py - center.y) / ry;
+
+  return (dx * dx + dy * dy) <= 1.0f;
 }
 
 void Triangle::GetBounds(float& x, float& y, float& width, float& height) const {
@@ -335,6 +377,23 @@ void Triangle::GetBounds(float& x, float& y, float& width, float& height) const 
   width = maxX - minX;
   height = maxY - minY;
 }
+bool Triangle::Contains(float px, float py) const {
+  float x1 = points[0].x;
+  float y1 = points[0].y;
+  float x2 = points[1].x;
+  float y2 = points[1].y;
+  float x3 = points[2].x;
+  float y3 = points[2].y;
+
+  float d1 = (px - x2) * (y1 - y2) + (y2 - py) * (x1 - x2);
+  float d2 = (px - x3) * (y2 - y3) + (y3 - py) * (x2 - x3);
+  float d3 = (px - x1) * (y3 - y1) + (y1 - py) * (x3 - x1);
+
+  bool hasNeg = (d1 < 0) || (d2 < 0) || (d3 < 0);
+  bool hasPos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+
+  return !(hasNeg && hasPos);
+}
 
 void Arc::GetBounds(float& x, float& y, float& width, float& height) const {
   float r = abs(radius);
@@ -342,6 +401,30 @@ void Arc::GetBounds(float& x, float& y, float& width, float& height) const {
   y = center.y - r;
   width = r * 2.0f;
   height = r * 2.0f;
+}
+bool Arc::Contains(float px, float py) const {
+  float dx = px - center.x;
+  float dy = py - center.y;
+
+  float r = abs(radius);
+
+  if (dx * dx + dy * dy > r * r) {
+    return false;
+  }
+
+  float angle = atan2(dy, dx) * 180.0f / M_PI;
+
+  // Normalize angles to [0, 360)
+  angle = fmod(angle + 360.0f, 360.0f);
+
+  float start = fmod(start_angle + 360.0f, 360.0f);
+  float end = fmod(end_angle + 360.0f, 360.0f);
+
+  if (start <= end) {
+    return angle >= start && angle <= end;
+  }
+
+  return angle >= start || angle <= end;
 }
 
 void Shape::Image(const char* filepath, float opacity, float x, float y, float size){

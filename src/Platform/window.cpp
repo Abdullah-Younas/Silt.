@@ -135,28 +135,25 @@ void run_window() {
 
       renderer->clear(BgColor);
 
-      //Radius doesn't matter the rotation cancels the border radius and all
       Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 10, rgb(0,0,0,255), false);
       Triangle enemy(100,250, 100, rgb(255,0,255, 255), true);
-      /*
-      Triangle triangle(100, 100, 200, 200, 50, 250, rgb(0, 0, 255, 255), true);
-      Arc curve(100,200,100,-90,0,rgb(0,0,255,255), true);
-      Ellipse moon(300,300,25,30,rgb(0,0,0,255), true);
-      */
-      rectangle.Shadow(10, 10, rgb(255,0,0,100), 20);
-      rectangle.Image("pin.jpg");
-      rectangle.Draw(*renderer);
-      rectangle.Text(*renderer, "Silt.", rgb(255,255,255,255), 1.0f);
-      enemy.Draw(*renderer);
-      enemy.Text(*renderer, "Hello World its me Enemy", rgb(0,0,0,255), 0.4f);
-      //renderer->Draw_text("Silt.", {300,400}, rgb(0,0,0,255), 1.0f);
 
-      /*s
-      triangle.Draw(*renderer);
+      rectangle.Shadow(10, 10, rgb(0,0,0,100), 5);
+      rectangle.Image("pin.jpg");
+
+      renderer->ClearClip();
+      rectangle.Draw(*renderer); // Shadow and rectangle, depending on Draw() implementation
+
+      renderer->SetClip(&rectangle);
+      rectangle.Text(*renderer, "Silt. is my own framwork",rgb(255,0,255,255), 1.0f);
+      renderer->ClearClip();
+
+      enemy.Image("pin.jpg");
+
+      renderer->SetClip(&enemy);
       enemy.Draw(*renderer);
-      curve.Draw(*renderer);
-      moon.Draw(*renderer);
-      */
+      enemy.Text(*renderer, "Hello World its me Enemy",rgb(0,0,0,255), 0.4f);
+      renderer->ClearClip();
       
       present_framebuffer();
     }

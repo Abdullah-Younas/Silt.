@@ -1,3 +1,5 @@
+
+#include "shapes.hpp"
 #include <freetype/fttypes.h>
 #include <vector>
 #define STB_IMAGE_IMPLEMENTATION
@@ -20,6 +22,14 @@
 using namespace std;
 
 Renderer::Renderer(Framebuffer *framebuffer) { target = framebuffer; }
+
+void Renderer::SetClip(const Shape* shape) {
+  clipShape = shape;
+}
+
+void Renderer::ClearClip() {
+  clipShape = nullptr;
+}
 
 //funcs maths
 float fPartOfNumber(float x){
@@ -53,13 +63,11 @@ void Renderer::draw_box_shadow(float shadowX, float shadowY, float width, float 
     int minY = static_cast<int>(std::floor(shadowY - blur));
     int maxY = static_cast<int>(std::ceil(shadowY + height + blur));
 
-    //boundaries so it doesn't booms off
     minX = std::max(0, minX);
     maxX = std::min(target->width - 1, maxX);
     minY = std::max(0, minY);
     maxY = std::min(target->height - 1, maxY);
 
-    // calculating box center
     float halfW = width * 0.5f;
     float halfH = height * 0.5f;
     float centerX = shadowX + halfW;
@@ -75,7 +83,6 @@ void Renderer::draw_box_shadow(float shadowX, float shadowY, float width, float 
             float insideDist = std::min(std::max(dx, dy), 0.0f);
             float sdf = outsideDist + insideDist - r;
 
-            // Calculate alpha multiplier and draw
             float alpha = shadow_falloff(sdf, blur);
             if (alpha > 0.001f) {
               draw_pixel(px, py, color, alpha);
@@ -88,6 +95,11 @@ void Renderer::draw_image(const vector<uint32_t>& pixels,int imgW, int imgH, int
   if (imgW <= 0 || imgH <= 0 || dstW <= 0 || dstH <= 0){
     return;
   }
+
+  if (pixels.size() < static_cast<size_t>(imgW) * imgH) {
+    return;
+  }
+
   for (int y = 0; y < dstH; y++) {
     for (int x = 0; x < dstW; x++) {
       int srcX = x * imgW / dstW;
@@ -111,6 +123,10 @@ void Renderer::draw_pixel(float x, float y, uint32_t color, float brightness){
   int py = static_cast<int>(floor(y));
 
   if (px < 0 || py < 0 || px >= target->width || py >= target->height){
+    return;
+  }
+
+  if (clipShape && !clipShape->Contains(px + 0.5f, py + 0.5f)) {
     return;
   }
 
@@ -139,18 +155,23 @@ void Renderer::draw_pixel(float x, float y, uint32_t color, float brightness){
 
   target->pixels[py * target->width + px] = (r << 24) | (g << 16) | (b << 8) | a;
 }
+
 void Renderer::draw_pixelAA(float x, float y, uint32_t color, float brightness) {
- int px = static_cast<int>(floor(x));
+  int px = static_cast<int>(floor(x));
   int py = static_cast<int>(floor(y));
 
   if (px < 0 || py < 0 || px >= target->width || py >= target->height){
     return;
   }
 
+  if (clipShape && !clipShape->Contains(px + 0.5f, py + 0.5f)) {
+    return;
+  }
+
   if (brightness < 0.0f) brightness = 0.0f;
   if (brightness > 1.0f) brightness = 1.0f;
 
-  float sa = ((color & 0xFF) / 255.0f) * brightness; // alpha
+  float sa = ((color & 0xFF) / 255.0f) * brightness;
   if(sa <= 0.0f){
     return;
   }
@@ -165,7 +186,7 @@ void Renderer::draw_pixelAA(float x, float y, uint32_t color, float brightness) 
   uint8_t dr = (old >> 24) & 0xFF;
   uint8_t dg = (old >> 16) & 0xFF;
   uint8_t db = (old >> 8) & 0xFF;
-  uint8_t da = old & 0xFF; // alpha
+  uint8_t da = old & 0xFF;
 
   uint8_t r = static_cast<uint8_t>(round(sr * sa + dr * inv));
   uint8_t g = static_cast<uint8_t>(round(sg * sa + dg * inv));
@@ -252,6 +273,7 @@ void Renderer::draw_line(float x0, float y0, float x1, float y1, uint32_t color,
     }
   }
 }
+
 void Renderer::draw_line(float x0, float y0, float x1, float y1, uint32_t color) {
 
   bool steep = abs(y1 - y0) > abs(x1 - x0);
