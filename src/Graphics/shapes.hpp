@@ -2,7 +2,7 @@
 #include <X11/Xlib.h>
 #include <cstdint>
 #include <vector>
-
+#include "string"
 using namespace std;
 
 class Renderer;
@@ -86,6 +86,7 @@ class Shape {
     void RenderShadow(Renderer& renderer) const;
     void RenderImage(Renderer& renderer) const;
     virtual void GetBounds(float& x, float& y, float& width, float& height) const = 0;
+    virtual vec2 GetTextAnchor() const;
     virtual Shape* Clone() const = 0; 
 
   public:
@@ -115,7 +116,7 @@ class Shape {
       }
     }
 
-    void Text(Renderer& renderer, const char* text, uint32_t color, float scale);
+    void Text(Renderer& renderer, const char* text, uint32_t color, float scale, string allignment);
 };
 
 class Rect : public Shape {
@@ -127,6 +128,7 @@ class Rect : public Shape {
     float th;
     float Rtl, Rtr, Rbl, Rbr;
     void GetBounds(float& x, float& y, float& width, float& height) const override;
+    vec2 GetTextAnchor() const override;
     bool Contains(float x, float y) const override;
     Shape* Clone() const override { 
       return new Rect(*this);
@@ -167,6 +169,7 @@ class Circle : public Shape {
 
   protected:
     void GetBounds(float& x, float& y, float& width, float& height) const override;
+    vec2 GetTextAnchor() const override;
     bool Contains(float x, float y) const override;
     Shape* Clone() const override { return new Circle(*this); }
 
@@ -186,6 +189,7 @@ class Ellipse : public Shape {
 
   protected:
     void GetBounds(float& x, float& y, float& width, float& height) const override;
+    vec2 GetTextAnchor() const override;
     bool Contains(float x, float y) const override;
     Shape* Clone() const override { return new Ellipse(*this); }
 
@@ -205,6 +209,7 @@ class Triangle : public Shape {
 
   protected:
     void GetBounds(float& x, float& y, float& width, float& height) const override;
+    vec2 GetTextAnchor() const override;
     bool Contains(float x, float y) const override;
     Shape* Clone() const override { return new Triangle(*this); }
 
@@ -229,6 +234,7 @@ class Arc : public Shape {
 
   protected:
     void GetBounds(float& x, float& y, float& width, float& height) const override;
+    vec2 GetTextAnchor() const override;
     bool Contains(float x, float y) const override;
     Shape* Clone() const override { return new Arc(*this); }
 

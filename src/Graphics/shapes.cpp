@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <string>
 #include <utility>
 #include <vector>
 #include <memory> //loading shape into mem and applying blur on it
@@ -84,14 +85,16 @@ struct Glyph{
   ivec2 texCoords;
   ivec2 size;
 };
-constexpr int TextureWidth = 1024;
-constexpr int TextureHeight = 1024;
+constexpr int TextureWidth = 2048;
+constexpr int TextureHeight = 2048;
 std::array<Glyph, 128> glyphs{};
 std::vector<uint8_t> TextureBuffer(
   TextureWidth * TextureHeight, 0
 );
 
 int fontHeight = 0;
+int fontAscent = 0;
+int fontDescent = 0;
 
 void Renderer::Load_Font(const char* filePath, int fontSize) {
   if (!filePath || fontSize <= 0) {
@@ -99,6 +102,7 @@ void Renderer::Load_Font(const char* filePath, int fontSize) {
   }
 
   FT_Library fontLib = nullptr;
+
 
   if (FT_Init_FreeType(&fontLib)) {
       std::cerr << "Failed to initialize FreeType\n";
@@ -123,6 +127,9 @@ void Renderer::Load_Font(const char* filePath, int fontSize) {
   std::fill(TextureBuffer.begin(), TextureBuffer.end(), 0);
   glyphs.fill({});
   fontHeight = (fontFace->size->metrics.height + 32) >> 6;
+  fontAscent = fontFace->size->metrics.ascender / 64;
+  fontDescent = fontFace->size->metrics.descender / 64;
+  fontHeight = fontFace->size->metrics.height / 64;
 
   const int padding = 2;
 
@@ -213,14 +220,24 @@ void Renderer::Load_Font(const char* filePath, int fontSize) {
   FT_Done_FreeType(fontLib);
 }
 
+vec2 Shape::GetTextAnchor() const {
+    float x, y, width, height;
+    GetBounds(x, y, width, height);
 
-void Shape::Text(Renderer& renderer, const char* text, uint32_t color, float scale){
+    return {
+        x + width / 2.0f,
+        y + height / 2.0f
+    };
+}
+
+void Shape::Text(Renderer& renderer, const char* text, uint32_t color, float scale, string allignment){
   if (!text || scale <= 0.0f || fontHeight <= 0) {
       return;
   }
 
   float x, y, width, height;
   GetBounds(x, y, width, height);
+  vec2 anchor = GetTextAnchor();
   Contains(x, y);
 
   float textWidth = 0.0f;
@@ -233,12 +250,20 @@ void Shape::Text(Renderer& renderer, const char* text, uint32_t color, float sca
       }
   }
 
-  float textHeight = fontHeight * scale;
+  float textHeight = (fontAscent - fontDescent) * scale;
 
-  vec2 pos(
-      x + (width - textWidth) / 2.0f,
-      y + (height - textHeight) / 2.0f + fontHeight * scale
-  );
+  vec2 pos{
+    anchor.x - textWidth / 2.0f,
+    anchor.y - textHeight / 2.0f + fontAscent * scale
+  };
+  cout << "Anchor Y: " << anchor.y << endl;
+
+  if (allignment == "LEFT") {
+      pos.x = x;
+  }
+  else if (allignment == "RIGHT") {
+      pos.x = x + (width - textWidth);
+  }
 
   float startX = pos.x;
 
@@ -304,6 +329,24 @@ void Rect::GetBounds(float& x, float& y, float& width, float& height) const {
   width = maxX - minX;
   height = maxY - minY;
 }
+vec2 Rect::GetTextAnchor() const {
+  float minX = corners[0].x;
+  float maxX = corners[0].x;
+  float minY = corners[0].y;
+  float maxY = corners[0].y;
+
+  for (int i = 1; i < 4; i++) {
+    minX = min(minX, corners[i].x);
+    maxX = max(maxX, corners[i].x);
+    minY = min(minY, corners[i].y);
+    maxY = max(maxY, corners[i].y);
+  }
+
+  return {
+    (minX + maxX) / 2.0f,
+    (minY + maxY) / 2.0f
+  };
+}
 bool Rect::Contains(float px, float py) const {
   bool inside = false;
 
@@ -328,6 +371,9 @@ void Circle::GetBounds(float& x, float& y, float& width, float& height) const {
   y = center.y - radius;
   width = radius * 2.0f;
   height = radius * 2.0f;
+}
+vec2 Circle::GetTextAnchor() const {
+    return {center.x, center.y};
 }
 bool Circle::Contains(float px, float py) const {
   float dx = px - center.x;
@@ -358,6 +404,9 @@ bool Ellipse::Contains(float px, float py) const {
 
   return (dx * dx + dy * dy) <= 1.0f;
 }
+vec2 Ellipse::GetTextAnchor() const {
+    return {center.x, center.y};
+}
 
 void Triangle::GetBounds(float& x, float& y, float& width, float& height) const {
   float minX = points[0].x;
@@ -376,6 +425,12 @@ void Triangle::GetBounds(float& x, float& y, float& width, float& height) const 
   y = minY;
   width = maxX - minX;
   height = maxY - minY;
+}
+vec2 Triangle::GetTextAnchor() const {
+  return {
+    (points[0].x + points[1].x + points[2].x) / 3.0f,
+    (points[0].y + points[1].y + points[2].y) / 3.0f - 20.0f
+  };
 }
 bool Triangle::Contains(float px, float py) const {
   float x1 = points[0].x;
@@ -401,6 +456,9 @@ void Arc::GetBounds(float& x, float& y, float& width, float& height) const {
   y = center.y - r;
   width = r * 2.0f;
   height = r * 2.0f;
+}
+vec2 Arc::GetTextAnchor() const {
+  return {center.x, center.y};
 }
 bool Arc::Contains(float px, float py) const {
   float dx = px - center.x;

@@ -136,7 +136,8 @@ void run_window() {
       renderer->clear(BgColor);
 
       Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 10, rgb(0,0,0,255), false);
-      Triangle enemy(100,250, 100, rgb(255,0,255, 255), true);
+      Triangle enemy(300,250, 200, rgb(255,0,255, 255), true);
+      Triangle enem2(100,350, 100, rgb(255,0,255, 255), true);
 
       rectangle.Shadow(10, 10, rgb(0,0,0,100), 5);
       rectangle.Image("pin.jpg");
@@ -145,14 +146,19 @@ void run_window() {
       rectangle.Draw(*renderer); // Shadow and rectangle, depending on Draw() implementation
 
       renderer->SetClip(&rectangle);
-      rectangle.Text(*renderer, "Silt. is my own framwork",rgb(255,0,255,255), 1.0f);
+      rectangle.Text(*renderer, "Silt.",rgb(255,0,255,255), 1.0f, "");
       renderer->ClearClip();
 
       enemy.Image("pin.jpg");
+      enem2.Image("pin.jpg");
 
       renderer->SetClip(&enemy);
       enemy.Draw(*renderer);
-      enemy.Text(*renderer, "Hello World its me Enemy",rgb(0,0,0,255), 0.4f);
+      enemy.Text(*renderer, "Hello World its me Enemy",rgb(0,255,255,255), 0.4f, "LEFT");
+      renderer->ClearClip();
+      renderer->SetClip(&enem2);
+      enem2.Draw(*renderer);
+      enem2.Text(*renderer, "Hello 2",rgb(255,255,255,255), 0.4f, "");
       renderer->ClearClip();
       
       present_framebuffer();
