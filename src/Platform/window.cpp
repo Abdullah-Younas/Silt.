@@ -135,7 +135,7 @@ void run_window() {
 
       renderer->clear(BgColor);
 
-      Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 10, rgb(0,0,0,255), false);
+      Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 5, 2, rgb(0,0,0,255));
       Triangle enemy(300,250, 200, rgb(255,0,255, 255), true);
       Circle circ(100, 300, 50, rgb(255,0,255,255), true);
 
@@ -143,24 +143,31 @@ void run_window() {
       rectangle.Image("pin.jpg");
 
       renderer->ClearClip();
-      rectangle.Draw(*renderer); // Shadow and rectangle, depending on Draw() implementation
+      rectangle.Draw(*renderer);
 
       renderer->SetClip(&rectangle);
-      rectangle.Text(*renderer, "Silt. Hello World its me Enemy",rgb(255,0,255,255), 1.0f, "CENTER");
+      rectangle.Text(*renderer, "Silt. Hello World its me Enemy", rgb(255,0,255,255), 1.0f, "CENTER");
       renderer->ClearClip();
 
       enemy.Image("pin.jpg");
-      circ.Image("pin.jpg");
+
+      renderer->ClearClip();
+      enemy.Draw(*renderer);
 
       renderer->SetClip(&enemy);
-      enemy.Draw(*renderer);
-      enemy.Text(*renderer, "Hello World its me Enemy",rgb(0,255,255,255), 0.4f, "CENTER");
+      enemy.Text(*renderer, "Hello World its me Enemy", rgb(0,255,255,255), 0.4f, "CENTER");
       renderer->ClearClip();
-      renderer->SetClip(&circ);
+
+      circ.Shadow(10, 10, rgb(0,0,0,100), 5);
+      circ.Image("pin.jpg");
+
+      renderer->ClearClip();
       circ.Draw(*renderer);
-      circ.Text(*renderer, "Hello 2",rgb(255,255,255,255), 0.4f, "LEFT");
+
+      renderer->SetClip(&circ);
+      circ.Text(*renderer, "Hello 2", rgb(255,255,255,255), 0.4f, "LEFT");
       renderer->ClearClip();
-      
+
       present_framebuffer();
     }
   }

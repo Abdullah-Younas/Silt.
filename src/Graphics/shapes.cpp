@@ -52,13 +52,12 @@ namespace {
 }
 
 void Shape::RenderImage(Renderer& renderer) const {
-  if (!image.enabled || image.pixels.empty()){
+  if (!image.enabled || image.pixels.empty()) {
     return;
   }
 
   float shapeX, shapeY, shapeW, shapeH;
   GetBounds(shapeX, shapeY, shapeW, shapeH);
-  Contains(shapeX, shapeY);
 
   int dstW = static_cast<int>(shapeW * image.size);
   int dstH = static_cast<int>(shapeH * image.size);
@@ -67,11 +66,26 @@ void Shape::RenderImage(Renderer& renderer) const {
     return;
   }
 
-  
   int dstX = static_cast<int>(shapeX + image.x);
   int dstY = static_cast<int>(shapeY + image.y);
 
-  renderer.draw_image(image.pixels,image.w,image.h,dstX,dstY,dstW,dstH,image.opacity);
+  for (int y = 0; y < dstH; y++) {
+    for (int x = 0; x < dstW; x++) {
+      int px = dstX + x;
+      int py = dstY + y;
+
+      if (!Contains(px + 0.5f, py + 0.5f)) {
+        continue;
+      }
+
+      int srcX = x * image.w / dstW;
+      int srcY = y * image.h / dstH;
+
+      uint32_t pixel = image.pixels[srcY * image.w + srcX];
+
+      renderer.draw_pixel(px, py, pixel, image.opacity);
+    }
+  }
 }
 
 /*
@@ -429,21 +443,53 @@ vec2 Rect::GetTextAnchor() const {
   };
 }
 bool Rect::Contains(float px, float py) const {
-  bool inside = false;
+  float angle = atan2(
+    corners[1].y - corners[0].y,
+    corners[1].x - corners[0].x
+  );
 
-  for (int i = 0, j = 3; i < 4; j = i++) {
-    float xi = corners[i].x;
-    float yi = corners[i].y;
-    float xj = corners[j].x;
-    float yj = corners[j].y;
+  float dx = px - center.x;
+  float dy = py - center.y;
 
-    if ((yi > py) != (yj > py) &&
-      px < (xj - xi) * (py - yi) / (yj - yi) + xi) {
-      inside = !inside;
-    }
+  float localX = dx * cos(angle) + dy * sin(angle) + l * 0.5f;
+  float localY = -dx * sin(angle) + dy * cos(angle) + w * 0.5f;
+
+  if (localX < 0 || localX > l || localY < 0 || localY > w){
+    return false;
   }
 
-  return inside;
+  float maxRadius = min(l, w) * 0.5f;
+
+  float rtl = clamp(Rtl, 0.0f, maxRadius);
+  float rtr = clamp(Rtr, 0.0f, maxRadius);
+  float rbl = clamp(Rbl, 0.0f, maxRadius);
+  float rbr = clamp(Rbr, 0.0f, maxRadius);
+
+  if (rtl > 0 && localX < rtl && localY < rtl) {
+    float dx = localX - rtl;
+    float dy = localY - rtl;
+    return dx * dx + dy * dy <= rtl * rtl;
+  }
+
+  if (rtr > 0 && localX > l - rtr && localY < rtr) {
+    float dx = localX - (l - rtr);
+    float dy = localY - rtr;
+    return dx * dx + dy * dy <= rtr * rtr;
+  }
+
+  if (rbl > 0 && localX < rbl && localY > w - rbl) {
+    float dx = localX - rbl;
+    float dy = localY - (w - rbl);
+    return dx * dx + dy * dy <= rbl * rbl;
+  }
+
+  if (rbr > 0 && localX > l - rbr && localY > w - rbr) {
+    float dx = localX - (l - rbr);
+    float dy = localY - (w - rbr);
+    return dx * dx + dy * dy <= rbr * rbr;
+  }
+
+  return true;
 }
 
 void Circle::GetBounds(float& x, float& y, float& width, float& height) const {
@@ -1081,8 +1127,13 @@ void Circle::DrawRaw(Renderer& renderer) const {
 
   if (filled) {
     do {
-      renderer.draw_line(center.x + x, center.y + y, center.x - x, center.y + y, color);
-      renderer.draw_line(center.x + x, center.y - y, center.x - x, center.y - y, color);
+      for (int px = x; px <= -x; px++) {
+        renderer.draw_pixel(center.x + px, center.y + y, color, 1.0f);
+
+        if (y != 0) {
+          renderer.draw_pixel(center.x + px, center.y - y, color, 1.0f);
+        }
+      }
 
       int e2 = error;
 
