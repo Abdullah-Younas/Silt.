@@ -4,9 +4,11 @@
 #include "../Graphics/shapes.hpp"
 #include <X11/X.h>
 #include <X11/Xlib.h>
+#include <X11/extensions/XInput2.h>
 #include <X11/Xutil.h>
 #include <cstdlib>
 #include <cstring>
+#include <iostream>
 
 // Convert an 8-bit channel into the position and range
 unsigned long channel_to_mask(uint8_t value, unsigned long mask) {
@@ -51,6 +53,8 @@ Framebuffer *framebuffer;
 Renderer *renderer;
 XImage *image;
 
+int xi_opcode;
+
 //Thanks AI for the help in this function
 void present_framebuffer() {
     Visual* visual = DefaultVisual(display, screen);
@@ -85,16 +89,46 @@ void initialize_window() {
   if (!display) {
     return;
   }
+
+  int event, error;
+  if (!XQueryExtension(display, "XInputExtension", &xi_opcode, &event, &error)) {
+    std::cerr << "XInputExtension not available\n";
+    XCloseDisplay(display);
+    display = nullptr;
+    return;
+  }
+
+  // 2. Verify XInput 2.0+ support
+  int major = 2, minor = 0;
+  if (XIQueryVersion(display, &major, &minor) != Success) {
+    std::cerr << "XInput2 not supported\n";
+    XCloseDisplay(display);
+    display = nullptr;
+    return;
+  }
   screen = DefaultScreen(display);
 
   // Creating Window
+  Window root = DefaultRootWindow(display);
   window = XCreateSimpleWindow(display, RootWindow(display, screen), 0, 0, width, height, 0, BlackPixel(display, screen), BlackPixel(display, screen));
   
   // X properties
   XStoreName(display, window, "Silt.");
-  XSelectInput(display, window, ExposureMask | KeyPressMask);
+  XSelectInput(display, window,  ExposureMask | ButtonPressMask | ButtonReleaseMask | KeyPressMask);
   XMapWindow(display, window);
   
+  XIEventMask mask{};
+  unsigned char mask_bytes[XIMaskLen(XI_RawMotion)] = {0};
+  mask.deviceid = XIAllMasterDevices;
+  mask.mask_len = sizeof(mask_bytes);
+  mask.mask = mask_bytes;
+  XISetMask(mask.mask, XI_RawMotion);
+
+  XISelectEvents(display, root, &mask, 1);
+  XFlush(display);
+
+  std::cout << "Move the mouse or click inside the window (press any key to exit)...\n";
+
   // Initializing the Pen that'll be used for drawing
   gc = XCreateGC(display, window, 0, NULL);
   
@@ -169,6 +203,31 @@ void run_window() {
       renderer->ClearClip();
 
       present_framebuffer();
+    }
+    if (event.type == KeyPress) {
+        break;
+    } else if (event.type == ButtonPress) {
+        std::cout << "Button pressed: " << event.xbutton.button
+                  << " at (" << event.xbutton.x << ", " << event.xbutton.y << ")\n";
+    } else if (event.xcookie.type == GenericEvent &&
+                event.xcookie.extension == xi_opcode &&
+                XGetEventData(display, &event.xcookie)) {
+        if (event.xcookie.evtype == XI_RawMotion) {
+            auto* raw = static_cast<XIRawEvent*>(event.xcookie.data);
+            double dx = 0.0, dy = 0.0;
+            int val_idx = 0;
+
+            // Valuator 0 = X axis, Valuator 1 = Y axis
+            for (int i = 0; i < raw->valuators.mask_len * 8; ++i) {
+                if (XIMaskIsSet(raw->valuators.mask, i)) {
+                    if (i == 0) dx = raw->raw_values[val_idx];
+                    if (i == 1) dy = raw->raw_values[val_idx];
+                    ++val_idx;
+                }
+            }
+            std::cout << "Raw delta: dx=" << dx << ", dy=" << dy << "\n";
+        }
+        XFreeEventData(display, &event.xcookie);
     }
   }
 }
