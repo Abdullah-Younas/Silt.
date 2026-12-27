@@ -146,7 +146,7 @@ void run_window() {
       rectangle.Draw(*renderer); // Shadow and rectangle, depending on Draw() implementation
 
       renderer->SetClip(&rectangle);
-      rectangle.Text(*renderer, "Silt.",rgb(255,0,255,255), 1.0f, "");
+      rectangle.Text(*renderer, "Silt. Hello World its me Enemy",rgb(255,0,255,255), 1.0f, "CENTER");
       renderer->ClearClip();
 
       enemy.Image("pin.jpg");
@@ -154,11 +154,11 @@ void run_window() {
 
       renderer->SetClip(&enemy);
       enemy.Draw(*renderer);
-      enemy.Text(*renderer, "Hello World its me Enemy",rgb(0,255,255,255), 0.4f, "LEFT");
+      enemy.Text(*renderer, "Hello World its me Enemy",rgb(0,255,255,255), 0.4f, "CENTER");
       renderer->ClearClip();
       renderer->SetClip(&enem2);
       enem2.Draw(*renderer);
-      enem2.Text(*renderer, "Hello 2",rgb(255,255,255,255), 0.4f, "");
+      enem2.Text(*renderer, "Hello 2",rgb(255,255,255,255), 0.4f, "CENTER");
       renderer->ClearClip();
       
       present_framebuffer();

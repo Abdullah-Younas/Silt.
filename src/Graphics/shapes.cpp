@@ -14,6 +14,7 @@
 #include <cmath>
 #include <iostream>
 #include <ft2build.h>
+#include <string>
 #include <array>
 #include FT_FREETYPE_H
 #define degree_one 0.017453292
@@ -238,76 +239,141 @@ void Shape::Text(Renderer& renderer, const char* text, uint32_t color, float sca
   float x, y, width, height;
   GetBounds(x, y, width, height);
   vec2 anchor = GetTextAnchor();
-  Contains(x, y);
+  const float minScale = 0.2f;
 
-  float textWidth = 0.0f;
+  auto MeasureWidth = [&](const string& str) {
+    float result = 0.0f;
 
-  for (const char* c = text; *c; c++) {
-      unsigned char ch = static_cast<unsigned char>(*c);
-
-      if (ch >= 32 && ch < 127) {
-          textWidth += glyphs[ch].advance.x * scale;
+    for (unsigned char c : str) {
+      if (c >= 32 && c < 127) {
+        result += glyphs[c].advance.x;
       }
-  }
-
-  float textHeight = (fontAscent - fontDescent) * scale;
-
-  vec2 pos{
-    anchor.x - textWidth / 2.0f,
-    anchor.y - textHeight / 2.0f + fontAscent * scale
+    }
+    return result;
   };
-  cout << "Anchor Y: " << anchor.y << endl;
 
-  if (allignment == "LEFT") {
-      pos.x = x;
-  }
-  else if (allignment == "RIGHT") {
-      pos.x = x + (width - textWidth);
-  }
+  vector<string> lines;
+  string crntline;
+  string word;
 
-  float startX = pos.x;
-
-  while (*text) {
-    unsigned char c = static_cast<unsigned char>(*text++);
-
-    if (c == '\n') {
-      pos.x = startX;
-      pos.y += fontHeight * scale;
-      continue;
+  auto AddWord = [&](){
+    if(word.empty()){
+      return;
     }
-
-    // Currently supporting printable ASCII.
-    if (c < 32 || c >= 127) {
-      continue;
-    }
-
-    const Glyph& glyph = glyphs[c];
-
-    // Position of the glyph bitmap.
-    float glyphX = pos.x + glyph.offset.x * scale;
-    float glyphY = pos.y - glyph.offset.y * scale;
-
-    // Draw the glyph bitmap.
-    int scaledWidth = max(1, static_cast<int>(round(glyph.size.x * scale)));
-    int scaledHeight = max(1, static_cast<int>(round(glyph.size.y * scale)));
-
-    for (int y = 0; y < scaledHeight; ++y) {
-      for (int x = 0; x < scaledWidth; ++x) {
-        int sourceX = min(glyph.size.x - 1, static_cast<int>(x / scale));
-        int sourceY = min(glyph.size.y - 1, static_cast<int>(y / scale));
-
-        int atlasX = glyph.texCoords.x + sourceX;
-        int atlasY = glyph.texCoords.y + sourceY;
-
-        uint8_t coverage = TextureBuffer[atlasY * TextureWidth + atlasX];
-
-        if (coverage == 0) continue;
-
-        renderer.draw_pixel( round(glyphX + x), round(glyphY + y), color, coverage / 255.0f);
+    float wordWidth = MeasureWidth(word);
+    float crntWidth = MeasureWidth(crntline);
+    if(!crntline.empty() && (crntWidth + MeasureWidth(" ") + wordWidth) * scale > width){
+      lines.push_back(crntline);
+      crntline = word;
+    } else {
+      if(!crntline.empty()){
+        crntline += " ";
       }
+      crntline += word;
     }
-    // Move to the next glyph.
-    pos.x += glyph.advance.x * scale;
+    word.clear();
+  };
+
+  for (const char* c = text; ; c++) {
+    if (*c == ' ' || *c == '\n' || *c == '\0') {
+      AddWord();
+
+      if (*c == '\n' || *c == '\0') {
+        lines.push_back(crntline);
+        crntline.clear();
+      }
+
+      if (*c == '\0') break;
+    }
+    else {
+      word += *c;
+    }
+  }
+
+  float maxWidth = 0.0f;
+
+  for (const string& line : lines) {
+    maxWidth = max(maxWidth, MeasureWidth(line));
+  }
+
+  float requiredWidth = maxWidth * scale;
+  float requiredHeight = lines.size() * fontHeight * scale;
+
+  float widthScale = requiredWidth > width ? width / maxWidth : scale;
+
+  float heightScale = requiredHeight > height ? height / (lines.size() * fontHeight) : scale;
+
+  scale = max(minScale, min(scale, min(widthScale, heightScale)));
+
+  // Center the entire block vertically.
+  float totalHeight = lines.size() * fontHeight * scale;
+
+  float startY = anchor.y - totalHeight / 2.0f + fontAscent * scale;
+
+  // Render each line independently.
+  for (const string& line : lines) {
+    float textWidth = MeasureWidth(line) * scale;
+
+    float posX = x;
+
+    if (allignment == "CENTER" || allignment.empty()) {
+      posX = x + (width - textWidth) / 2.0f;
+    }
+    else if (allignment == "RIGHT") {
+      posX = x + width - textWidth;
+    }
+
+    float baseline = startY;
+
+    for (unsigned char c : line) {
+      if (c < 32 || c >= 127) continue;
+
+      const Glyph& glyph = glyphs[c];
+
+      float glyphX = posX + glyph.offset.x * scale;
+      float glyphY = baseline - glyph.offset.y * scale;
+
+      int scaledWidth = max(1, static_cast<int>(
+        round(glyph.size.x * scale)
+      ));
+
+      int scaledHeight = max(1, static_cast<int>(
+        round(glyph.size.y * scale)
+      ));
+
+      for (int py = 0; py < scaledHeight; py++) {
+        for (int px = 0; px < scaledWidth; px++) {
+          int sourceX = min(
+            glyph.size.x - 1,
+            static_cast<int>(px / scale)
+          );
+
+          int sourceY = min(
+          glyph.size.y - 1,
+          static_cast<int>(py / scale)
+          );
+
+          int atlasX = glyph.texCoords.x + sourceX;
+          int atlasY = glyph.texCoords.y + sourceY;
+
+          uint8_t coverage = TextureBuffer[atlasY * TextureWidth + atlasX];
+
+          if (coverage == 0){
+            continue;
+          } 
+          renderer.draw_pixel(
+            round(glyphX + px),
+            round(glyphY + py),
+            color,
+            coverage / 255.0f
+          );
+        }
+      }
+
+      posX += glyph.advance.x * scale;
+    }
+
+    startY += fontHeight * scale;
   }
 } 
 
@@ -328,6 +394,19 @@ void Rect::GetBounds(float& x, float& y, float& width, float& height) const {
   y = minY;
   width = maxX - minX;
   height = maxY - minY;
+}
+bool Rect::GetHorizontalSpan(float y, float& left, float& right) const {
+  float x, boundsY, width, height;
+  GetBounds(x, boundsY, width, height);
+
+  if (y < boundsY || y > boundsY + height){
+    return false;
+  }
+
+  left = x;
+  right = x + width;
+
+  return true;
 }
 vec2 Rect::GetTextAnchor() const {
   float minX = corners[0].x;
