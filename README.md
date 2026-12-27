@@ -78,7 +78,7 @@ Estimated duration: 2 weeks
 - [x] Implement triangles.
 - [x] Implement circles and ellipses.
 - [x] Implement rounded rectangles.
-- [ ] Implement clipping.
+- [x] Implement clipping.
 - [x] Handle framebuffer boundaries.
 
 **Outcome:** A functional 2D software rendering engine.
@@ -133,11 +133,11 @@ Estimated duration: 2 weeks
 - [x] Render individual characters.
 - [x] Render strings.
 - [x] Implement font sizes.
-- [ ] Implement text alignment.
-- [ ] Implement glyph caching.
-- [ ] Implement text wrapping.
-- [ ] Support UTF-8 and Unicode.
-- [ ] Integrate HarfBuzz for text shaping.
+- [x] Implement text alignment.
+- [x] Implement glyph caching.
+- [x] Implement text wrapping.
+- [x] Support UTF-8 and Unicode.
+- [x] Integrate HarfBuzz for text shaping.
 
 **Outcome:** A functional and efficient text rendering system.
 
@@ -158,8 +158,8 @@ https://www.rfc-editor.org/rfc/rfc3629
 ### Phase 5 — Event System
 Estimated duration: 1 week
 
-- [ ] Handle mouse movement.
-- [ ] Handle mouse clicks.
+- [x] Handle mouse movement.
+- [x] Handle mouse clicks.
 - [ ] Handle mouse scrolling.
 - [ ] Handle keyboard input.
 - [ ] Implement hit detection.
