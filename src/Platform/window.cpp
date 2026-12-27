@@ -137,7 +137,7 @@ void run_window() {
 
       Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 10, rgb(0,0,0,255), false);
       Triangle enemy(300,250, 200, rgb(255,0,255, 255), true);
-      Triangle enem2(100,350, 100, rgb(255,0,255, 255), true);
+      Circle circ(100, 300, 50, rgb(255,0,255,255), true);
 
       rectangle.Shadow(10, 10, rgb(0,0,0,100), 5);
       rectangle.Image("pin.jpg");
@@ -150,15 +150,15 @@ void run_window() {
       renderer->ClearClip();
 
       enemy.Image("pin.jpg");
-      enem2.Image("pin.jpg");
+      circ.Image("pin.jpg");
 
       renderer->SetClip(&enemy);
       enemy.Draw(*renderer);
       enemy.Text(*renderer, "Hello World its me Enemy",rgb(0,255,255,255), 0.4f, "CENTER");
       renderer->ClearClip();
-      renderer->SetClip(&enem2);
-      enem2.Draw(*renderer);
-      enem2.Text(*renderer, "Hello 2",rgb(255,255,255,255), 0.4f, "CENTER");
+      renderer->SetClip(&circ);
+      circ.Draw(*renderer);
+      circ.Text(*renderer, "Hello 2",rgb(255,255,255,255), 0.4f, "LEFT");
       renderer->ClearClip();
       
       present_framebuffer();

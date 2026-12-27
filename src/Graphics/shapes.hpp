@@ -87,7 +87,7 @@ class Shape {
     void RenderImage(Renderer& renderer) const;
     virtual void GetBounds(float& x, float& y, float& width, float& height) const = 0;
     virtual vec2 GetTextAnchor() const;
-    virtual bool GetHorizontalSpan(float y, float& left, float& right) const;
+    //virtual bool GetHorizontalSpan(float y, float& left, float& right) const;
     virtual Shape* Clone() const = 0; 
 
   public:
@@ -130,7 +130,7 @@ class Rect : public Shape {
     float Rtl, Rtr, Rbl, Rbr;
     void GetBounds(float& x, float& y, float& width, float& height) const override;
     vec2 GetTextAnchor() const override;
-    bool GetHorizontalSpan(float y, float& left, float& right) const override;
+    //bool GetHorizontalSpan(float y, float& left, float& right) const override;
     bool Contains(float x, float y) const override;
     Shape* Clone() const override { 
       return new Rect(*this);
@@ -171,7 +171,7 @@ class Circle : public Shape {
 
   protected:
     void GetBounds(float& x, float& y, float& width, float& height) const override;
-    bool GetHorizontalSpan(float y, float& left, float& right) const override;
+    //bool GetHorizontalSpan(float y, float& left, float& right) const override;
     vec2 GetTextAnchor() const override;
     bool Contains(float x, float y) const override;
     Shape* Clone() const override { return new Circle(*this); }
@@ -192,7 +192,7 @@ class Ellipse : public Shape {
 
   protected:
     void GetBounds(float& x, float& y, float& width, float& height) const override;
-    bool GetHorizontalSpan(float y, float& left, float& right) const override;
+    //bool GetHorizontalSpan(float y, float& left, float& right) const override;
     vec2 GetTextAnchor() const override;
     bool Contains(float x, float y) const override;
     Shape* Clone() const override { return new Ellipse(*this); }
@@ -213,7 +213,7 @@ class Triangle : public Shape {
 
   protected:
     void GetBounds(float& x, float& y, float& width, float& height) const override;
-    bool GetHorizontalSpan(float y, float& left, float& right) const override;
+    //bool GetHorizontalSpan(float y, float& left, float& right) const override;
     vec2 GetTextAnchor() const override;
     bool Contains(float x, float y) const override;
     Shape* Clone() const override { return new Triangle(*this); }
@@ -239,7 +239,7 @@ class Arc : public Shape {
 
   protected:
     void GetBounds(float& x, float& y, float& width, float& height) const override;
-    bool GetHorizontalSpan(float y, float& left, float& right) const override;
+    //bool GetHorizontalSpan(float y, float& left, float& right) const override;
     vec2 GetTextAnchor() const override;
     bool Contains(float x, float y) const override;
     Shape* Clone() const override { return new Arc(*this); }

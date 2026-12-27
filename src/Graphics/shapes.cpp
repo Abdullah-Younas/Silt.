@@ -395,19 +395,21 @@ void Rect::GetBounds(float& x, float& y, float& width, float& height) const {
   width = maxX - minX;
   height = maxY - minY;
 }
+/*
 bool Rect::GetHorizontalSpan(float y, float& left, float& right) const {
   float x, boundsY, width, height;
   GetBounds(x, boundsY, width, height);
-
+  
   if (y < boundsY || y > boundsY + height){
     return false;
   }
-
+  
   left = x;
   right = x + width;
-
+  
   return true;
 }
+*/
 vec2 Rect::GetTextAnchor() const {
   float minX = corners[0].x;
   float maxX = corners[0].x;
