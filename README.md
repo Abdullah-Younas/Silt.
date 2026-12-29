@@ -160,8 +160,8 @@ Estimated duration: 1 week
 
 - [x] Handle mouse movement.
 - [x] Handle mouse clicks.
-- [ ] Handle mouse scrolling.
-- [ ] Handle keyboard input.
+- [x] Handle mouse scrolling.
+- [x] Handle keyboard input.
 - [ ] Implement hit detection.
 - [ ] Implement hover states.
 - [ ] Implement pressed states.

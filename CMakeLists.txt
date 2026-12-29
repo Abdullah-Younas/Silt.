@@ -15,6 +15,10 @@ add_executable(app
     src/Graphics/renderer.cpp
     src/Graphics/framebuffer.cpp
     src/Graphics/shapes.cpp
+    src/Core/SceneManager.cpp
+    src/Input/Input.cpp
+    src/UI/UIElement.cpp
+    src/UI/UIManager.cpp
 )
 
 target_link_libraries(app PRIVATE

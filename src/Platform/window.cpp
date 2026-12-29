@@ -6,6 +6,7 @@
 #include <X11/Xlib.h>
 #include <X11/extensions/XInput2.h>
 #include <X11/Xutil.h>
+#include <X11/keysym.h>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
@@ -54,6 +55,10 @@ Renderer *renderer;
 XImage *image;
 
 int xi_opcode;
+
+Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 5, 2, rgb(0,0,0,255));
+
+int currentScene = 0; //Scenes meaning pages 0 = menu 1 = main screen 2 = settings
 
 //Thanks AI for the help in this function
 void present_framebuffer() {
@@ -158,77 +163,69 @@ void initialize_window() {
 
 //The window is running :p
 void run_window() {
-  // Main Loop
   bool quit = false;
+
   while (!quit) {
     XEvent event;
     XNextEvent(display, &event);
 
-    //What is happening inside the window
     if (event.type == Expose && event.xexpose.count == 0) {
+      // Repaint current scene
+    }
 
-      renderer->clear(BgColor);
+    else if (event.type == KeyPress) {
+      KeySym key = XLookupKeysym(&event.xkey, 0);
 
-      Rect rectangle(50, 50, 200, 300, rgb(255, 0, 0, 255), true, 5, 2, rgb(0,0,0,255));
-      Triangle enemy(300,250, 200, rgb(255,0,255, 255), true);
-      Circle circ(100, 300, 50, rgb(255,0,255,255), true);
+      if (key == XK_a || key == XK_A) {
+        currentScene = 1;
+      }
+      else if (key == XK_Escape) {
+        quit = true;
+      }
+    }
 
-      rectangle.Shadow(10, 10, rgb(0,0,0,100), 5);
-      rectangle.Image("pin.jpg");
+    else if (event.type == ButtonPress) {
+      currentScene = 2;
+    }
 
-      renderer->ClearClip();
-      rectangle.Draw(*renderer);
+    else {
+      continue;
+    }
 
-      renderer->SetClip(&rectangle);
-      rectangle.Text(*renderer, "Silt. Hello World its me Enemy", rgb(255,0,255,255), 1.0f, "CENTER");
-      renderer->ClearClip();
+    renderer->clear(BgColor);
+
+    if (currentScene == 0) {
+      Triangle enemy(300, 250, 200, rgb(255, 0, 255, 255), true);
+      Circle circ(100, 300, 50, rgb(255, 0, 255, 255), true);
 
       enemy.Image("pin.jpg");
-
-      renderer->ClearClip();
       enemy.Draw(*renderer);
 
       renderer->SetClip(&enemy);
-      enemy.Text(*renderer, "Hello World its me Enemy", rgb(0,255,255,255), 0.4f, "CENTER");
+      enemy.Text(*renderer, "Hello World its me Enemy",rgb(0, 255, 255, 255), 0.4f, "CENTER");
       renderer->ClearClip();
 
-      circ.Shadow(10, 10, rgb(0,0,0,100), 5);
+      circ.Shadow(10, 10, rgb(0, 0, 0, 100), 5);
       circ.Image("pin.jpg");
-
-      renderer->ClearClip();
       circ.Draw(*renderer);
 
       renderer->SetClip(&circ);
-      circ.Text(*renderer, "Hello 2", rgb(255,255,255,255), 0.4f, "LEFT");
+      circ.Text(*renderer, "Hello 2", rgb(255, 255, 255, 255), 0.4f, "LEFT");
       renderer->ClearClip();
+      } else if (currentScene == 1) {
+        rectangle.Shadow(10, 10, rgb(0, 0, 0, 100), 5);
+        rectangle.Image("pin.jpg");
+        rectangle.Draw(*renderer);
+
+        renderer->SetClip(&rectangle);
+        rectangle.Text(*renderer, "Silt. Hello World its me Enemy",rgb(255, 0, 255, 255), 1.0f, "CENTER");
+        renderer->ClearClip();
+      }else if (currentScene == 2) {
+        Circle circ(400, 300, 100, rgb(0, 255, 0, 255), true);
+        circ.Draw(*renderer);
+      }
 
       present_framebuffer();
-    }
-    if (event.type == KeyPress) {
-        break;
-    } else if (event.type == ButtonPress) {
-        std::cout << "Button pressed: " << event.xbutton.button
-                  << " at (" << event.xbutton.x << ", " << event.xbutton.y << ")\n";
-    } else if (event.xcookie.type == GenericEvent &&
-                event.xcookie.extension == xi_opcode &&
-                XGetEventData(display, &event.xcookie)) {
-        if (event.xcookie.evtype == XI_RawMotion) {
-            auto* raw = static_cast<XIRawEvent*>(event.xcookie.data);
-            double dx = 0.0, dy = 0.0;
-            int val_idx = 0;
-
-            // Valuator 0 = X axis, Valuator 1 = Y axis
-            for (int i = 0; i < raw->valuators.mask_len * 8; ++i) {
-                if (XIMaskIsSet(raw->valuators.mask, i)) {
-                    if (i == 0) dx = raw->raw_values[val_idx];
-                    if (i == 1) dy = raw->raw_values[val_idx];
-                    ++val_idx;
-                }
-            }
-            std::cout << "Raw delta: dx=" << dx << ", dy=" << dy << "\n";
-        }
-        XFreeEventData(display, &event.xcookie);
-    }
   }
 }
 
